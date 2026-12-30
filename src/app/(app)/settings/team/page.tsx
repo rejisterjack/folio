@@ -2,49 +2,58 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { CreateUserForm, RemoveUserButton } from "@/components/settings-forms";
+import { Loading } from "@/components/ui";
 import { currentUser } from "@/lib/current-user";
 import { listTeam } from "@/lib/team";
 
 export const metadata = { title: "Team" };
-
 export default function TeamPage() {
   return (
-    <Suspense fallback={<p className="text-sm text-muted">Loading team…</p>}>
+    <Suspense fallback={<Loading>Loading team…</Loading>}>
       <Team />
     </Suspense>
   );
 }
-
 async function Team() {
   await io();
   const user = await currentUser();
   if (!user) redirect("/login");
   const team = await listTeam();
   return (
-    <div>
-      <h1 className="text-2xl font-semibold">Team</h1>
-      <p className="mt-2 max-w-xl text-sm text-muted">
-        Admins add teammates directly. Folio does not send email.
-      </p>
+    <div className="sections">
+      <div>
+        <h1>Team</h1>
+        <p className="description">
+          Members can edit and deploy prompts. Admins also manage access and API keys.
+        </p>
+      </div>
       {user.role === "admin" ? (
-        <div className="mt-8">
-          <CreateUserForm />
-        </div>
+        <CreateUserForm />
       ) : (
-        <p className="mt-6 text-sm">Only admins can add or remove teammates.</p>
+        <p className="hint">Only admins can add or remove teammates.</p>
       )}
-      <ul className="mt-8 divide-y divide-line border-y border-line text-sm">
-        {team.map((member) => (
-          <li key={member.id} className="flex items-center justify-between gap-4 py-4">
-            <span>
-              <span className="font-medium">{member.name}</span>
-              <span className="ml-3 text-muted">{member.email}</span>
-              <span className="ml-3 uppercase tracking-wide text-muted">{member.role}</span>
-            </span>
-            {user.role === "admin" && member.id !== user.id ? <RemoveUserButton id={member.id} /> : null}
-          </li>
-        ))}
-      </ul>
+      <section className="panel stack">
+        <h2>People with access</h2>
+        <ul className="records">
+          {team.map((member) => (
+            <li key={member.id}>
+              <div className="entry">
+                <div className="row">
+                  <strong>
+                    {member.name}
+                    {member.id === user.id ? " (you)" : ""}
+                  </strong>
+                  <span className="pill">{member.role}</span>
+                </div>
+                <p className="hint">{member.email}</p>
+              </div>
+              {user.role === "admin" && member.id !== user.id && (
+                <RemoveUserButton id={member.id} email={member.email} />
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

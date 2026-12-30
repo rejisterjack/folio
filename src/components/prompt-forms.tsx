@@ -2,123 +2,133 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { callApi } from "@/components/client-api";
+import { callApi, useMutation } from "./client-api";
+import { Feedback, promptHref } from "./ui";
 
 export function CreatePromptForm() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
+  const action = useMutation();
   return (
     <form
-      className="flex max-w-lg flex-col gap-4"
-      onSubmit={async (event) => {
+      className="panel stack narrow"
+      method="post"
+      onSubmit={(event) => {
         event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        setPending(true);
-        setError(null);
-        try {
+        const form = Object.fromEntries(new FormData(event.currentTarget));
+        void action.run(async () => {
           const data = await callApi<{ prompt: { key: string } }>("/api/prompts", {
             method: "POST",
-            body: JSON.stringify({
-              key: form.get("key"),
-              name: form.get("name"),
-              description: form.get("description") || "",
-            }),
+            body: JSON.stringify(form),
           });
-          router.push(`/prompts/${data.prompt.key}`);
-          router.refresh();
-        } catch (caught) {
-          setError(caught instanceof Error ? caught.message : "Could not create prompt");
-          setPending(false);
-        }
+          router.push(promptHref(data.prompt.key));
+        });
       }}
     >
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium">Key</span>
+      <label>
+        Key
         <input
-          required
           name="key"
-          placeholder="my-prompt"
-          className="h-11 rounded-md border border-line bg-card px-3 font-mono text-sm"
+          required
+          placeholder="customer-support"
+          maxLength={64}
+          pattern="[a-z][a-z0-9\-]{0,63}"
+          aria-describedby="key-note"
+          className="mono"
         />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium">Name</span>
-        <input required name="name" className="h-11 rounded-md border border-line bg-card px-3" />
+      <p id="key-note" className="hint">
+        Start with a lowercase letter. Use lowercase letters, digits and hyphens.
+      </p>
+      <label>
+        Name
+        <input name="name" required maxLength={80} placeholder="Customer support" />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium">Description</span>
-        <textarea name="description" rows={3} className="rounded-md border border-line bg-card px-3 py-2" />
+      <label>
+        Description
+        <textarea name="description" rows={3} maxLength={2000} placeholder="What should this prompt do?" />
       </label>
-      {error ? <p className="text-sm text-bad">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-ink disabled:opacity-60"
-      >
-        {pending ? "Creating…" : "Create prompt"}
-      </button>
+      <Feedback error={action.error} />
+      <div>
+        <button type="submit" className="primary" disabled={action.pending}>
+          {action.pending ? "Creating…" : "Create prompt"}
+        </button>
+      </div>
     </form>
   );
 }
 
-export function NewVersionForm({ promptKey }: { promptKey: string }) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
+export function NewVersionForm({ promptKey, latest }: { promptKey: string; latest: number }) {
+  const action = useMutation();
+  // Keep the version the author started editing even if another action
+  // refreshes the current route in the meantime.
+  const [base, setBase] = useState<number | null>(null);
+  const stale = base !== null && base !== latest;
   return (
     <form
-      className="flex flex-col gap-4"
-      onSubmit={async (event) => {
+      className="stack"
+      method="post"
+      onChange={() => setBase(base ?? latest)}
+      onSubmit={(event) => {
         event.preventDefault();
-        const formElement = event.currentTarget;
-        const form = new FormData(formElement);
-        setPending(true);
-        setError(null);
-        try {
-          await callApi(`/api/prompts/${encodeURIComponent(promptKey)}/versions`, {
-            method: "POST",
-            body: JSON.stringify({
-              content: form.get("content"),
-              message: form.get("message") || "",
-            }),
-          });
-          formElement.reset();
-          router.refresh();
-        } catch (caught) {
-          setError(caught instanceof Error ? caught.message : "Could not create version");
-        } finally {
-          setPending(false);
-        }
+        if (stale) return;
+        const element = event.currentTarget;
+        const form = Object.fromEntries(new FormData(element));
+        void action.run(async () => {
+          const result = await callApi<{ version: { version: number } }>(
+            "/api/prompts/" + encodeURIComponent(promptKey) + "/versions",
+            {
+              method: "POST",
+              body: JSON.stringify({ ...form, expectedVersion: base ?? latest }),
+            },
+          );
+          element.reset();
+          setBase(null);
+          return "Saved v" + result.version.version + ". Deploy when ready.";
+        });
       }}
     >
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium">Message</span>
+      <label>
+        Message
         <input
           name="message"
-          placeholder="What changed"
-          className="h-11 rounded-md border border-line bg-card px-3"
-        />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium">Content</span>
-        <textarea
           required
-          name="content"
-          rows={10}
-          className="rounded-md border border-line bg-card px-3 py-2 font-mono text-sm"
+          maxLength={500}
+          placeholder="Describe the change"
+          disabled={action.pending}
         />
       </label>
-      {error ? <p className="text-sm text-bad">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-11 self-start rounded-md bg-accent px-4 text-sm font-medium text-accent-ink disabled:opacity-60"
-      >
-        {pending ? "Saving…" : "Save version"}
-      </button>
+      <label>
+        Content
+        <textarea
+          name="content"
+          required
+          className="mono"
+          spellCheck={false}
+          maxLength={200000}
+          rows={9}
+          placeholder="Write the full prompt here."
+          disabled={action.pending}
+        />
+      </label>
+      {stale && (
+        <div className="stack">
+          <p role="alert" className="error">
+            A newer version is available. Review v{latest} below before saving. Your draft is still here.
+          </p>
+          <div>
+            <button type="button" onClick={() => setBase(latest)}>
+              Keep draft and use v{latest} as base
+            </button>
+          </div>
+        </div>
+      )}
+      <Feedback error={action.error} notice={action.notice} />
+      <div className="row">
+        <button type="submit" disabled={action.pending || stale} className="primary">
+          {action.pending ? "Saving…" : "Save version"}
+        </button>
+        <span className="hint">Saves a new version without changing deployments.</span>
+      </div>
     </form>
   );
 }

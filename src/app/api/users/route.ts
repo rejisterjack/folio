@@ -12,10 +12,10 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   return handle(async () => {
-    await requireAdmin(request);
+    const actor = await requireAdmin(request);
     const body = await readJson(request);
     if (!isRecord(body)) return json({ error: "Invalid JSON" }, 400);
-    const user = await createTeammate({
+    const user = await createTeammate(actor, {
       email: parseEmail(body.email),
       password: parsePassword(body.password),
       name: parseName(body.name),

@@ -1,117 +1,166 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { callApi } from "@/components/client-api";
 import type { DiffLine } from "@/lib/diff";
+import { callApi, failure } from "./client-api";
+import { Comparison } from "./comparison";
+import { Loading } from "./ui";
 
-type Version = { version: number };
+type ComparisonResponse = {
+  lines: DiffLine[];
+  total: number;
+  added: number;
+  removed: number;
+  pageSize: number;
+  coarse: boolean;
+};
 
-export function DiffPanel({
-  promptKey,
-  versions,
+function ReadDiff({
+  path,
+  from,
+  to,
+  page,
+  changePage,
 }: {
-  promptKey: string;
-  versions: Version[];
+  path: string;
+  from: number;
+  to: number;
+  page: number;
+  changePage: (page: number) => void;
 }) {
-  const sorted = [...versions].sort((a, b) => a.version - b.version);
-  const [from, setFrom] = useState(sorted[0]?.version ?? 1);
-  const [to, setTo] = useState(sorted[sorted.length - 1]?.version ?? 1);
-  const [lines, setLines] = useState<DiffLine[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
+  const [data, setData] = useState<ComparisonResponse | null>(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (sorted.length < 2) return;
-    let cancelled = false;
-    setError(null);
-    callApi<{ lines: DiffLine[] }>(
-      `/api/prompts/${encodeURIComponent(promptKey)}/diff?from=${from}&to=${to}`,
-    )
-      .then((data) => {
-        if (!cancelled) setLines(data.lines);
+    const ctrl = new AbortController();
+    callApi<ComparisonResponse>(path, { signal: ctrl.signal })
+      .then((body) => {
+        if (!ctrl.signal.aborted) setData(body);
       })
-      .catch((caught: unknown) => {
-        if (!cancelled) {
-          setLines(null);
-          setError(caught instanceof Error ? caught.message : "Diff failed");
-        }
+      .catch((error) => {
+        if (!ctrl.signal.aborted) setError(failure(error));
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [promptKey, from, to, sorted.length]);
-
-  if (sorted.length < 2) {
-    return <p className="text-sm text-muted">Write at least two versions to compare them.</p>;
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-4">
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">From</span>
-          <select
-            value={from}
-            onChange={(e) => setFrom(Number(e.target.value))}
-            className="h-11 rounded-md border border-line bg-card px-3"
-          >
-            {sorted.map((v) => (
-              <option key={v.version} value={v.version}>
-                v{v.version}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">To</span>
-          <select
-            value={to}
-            onChange={(e) => setTo(Number(e.target.value))}
-            className="h-11 rounded-md border border-line bg-card px-3"
-          >
-            {sorted.map((v) => (
-              <option key={v.version} value={v.version}>
-                v{v.version}
-              </option>
-            ))}
-          </select>
-        </label>
+    return () => ctrl.abort();
+  }, [path, attempt]);
+  if (error)
+    return (
+      <div className="row">
+        <p className="error" role="alert">
+          {error}
+        </p>
+        <button
+          onClick={() => {
+            setError("");
+            setAttempt((a) => a + 1);
+          }}
+        >
+          Retry comparison
+        </button>
       </div>
-      {error ? <p className="text-sm text-bad">{error}</p> : null}
-      {lines ? (
-        <div className="overflow-x-auto rounded-md border border-line bg-card font-mono text-xs leading-6">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="border-b border-line text-left text-muted">
-                <th className="w-10 px-2 py-1">#</th>
-                <th className="w-1/2 px-2 py-1">v{from}</th>
-                <th className="w-10 px-2 py-1">#</th>
-                <th className="w-1/2 px-2 py-1">v{to}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((line, index) => (
-                <tr
-                  key={index}
-                  className={
-                    line.type === "add"
-                      ? "bg-diff-add"
-                      : line.type === "remove"
-                        ? "bg-diff-remove"
-                        : undefined
-                  }
-                >
-                  <td className="px-2 text-muted">{line.leftNo ?? ""}</td>
-                  <td className="whitespace-pre-wrap px-2">{line.left ?? ""}</td>
-                  <td className="px-2 text-muted">{line.rightNo ?? ""}</td>
-                  <td className="whitespace-pre-wrap px-2">{line.right ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="text-sm text-muted">Loading diff…</p>
+    );
+  if (!data) return <Loading>Comparing versions…</Loading>;
+  const pages = Math.ceil(data.total / data.pageSize);
+  return (
+    <div className="stack">
+      <p className="row hint" role="status">
+        {data.added || data.removed ? (
+          <>
+            <span className="positive">+{data.added} added</span>
+            <span className="negative">−{data.removed} removed</span>
+          </>
+        ) : (
+          "These versions are identical."
+        )}
+        {data.coarse && (
+          <span>Large comparison. The changed block is shown in full without individual line matching.</span>
+        )}
+      </p>
+      {pages > 1 && (
+        <nav aria-label="Diff pages" className="row">
+          <button disabled={page === 1} onClick={() => changePage(page - 1)}>
+            Previous
+          </button>
+          <span className="hint">
+            Page {page} of {pages}
+          </span>
+          <button disabled={page === pages} onClick={() => changePage(page + 1)}>
+            Next
+          </button>
+          <label>
+            Jump to page
+            <input
+              key={page}
+              type="number"
+              defaultValue={page}
+              min={1}
+              max={pages}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && e.currentTarget.validity.valid && e.currentTarget.value)
+                  changePage(e.currentTarget.valueAsNumber);
+              }}
+            />
+          </label>
+        </nav>
       )}
+      <Comparison lines={data.lines} from={from} to={to} />
+    </div>
+  );
+}
+
+export function DiffPanel({ promptKey, versions }: { promptKey: string; versions: number[] }) {
+  const [from, setFrom] = useState(versions[1]);
+  const [to, setTo] = useState(versions[0]);
+  const [page, setPage] = useState(1);
+  if (versions.length < 2)
+    return <p className="description">Save at least two versions to compare them here.</p>;
+  const path =
+    "/api/prompts/" + encodeURIComponent(promptKey) + "/diff?from=" + from + "&to=" + to + "&page=" + page;
+  const options = versions.map((n) => (
+    <option key={n} value={n}>
+      v{n}
+    </option>
+  ));
+  return (
+    <div className="stack">
+      <div className="row">
+        <label>
+          From
+          <select
+            aria-label="From"
+            value={from}
+            onChange={(event) => {
+              setFrom(Number(event.target.value));
+              setPage(1);
+            }}
+          >
+            {options}
+          </select>
+        </label>
+        <label>
+          To
+          <select
+            aria-label="To"
+            value={to}
+            onChange={(event) => {
+              setTo(Number(event.target.value));
+              setPage(1);
+            }}
+          >
+            {options}
+          </select>
+        </label>
+        <button
+          className="align-end"
+          onClick={() => {
+            setFrom(to);
+            setTo(from);
+            setPage(1);
+          }}
+        >
+          Swap
+        </button>
+      </div>
+      <ReadDiff key={path} path={path} from={from} to={to} page={page} changePage={setPage} />
     </div>
   );
 }

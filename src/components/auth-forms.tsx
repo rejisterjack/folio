@@ -1,135 +1,75 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { callApi } from "@/components/client-api";
+import { callApi, useMutation } from "./client-api";
+import { Feedback } from "./ui";
 
-function Field({
-  label,
-  name,
-  type = "text",
-  autoComplete,
-}: {
-  label: string;
-  name: string;
-  type?: string;
-  autoComplete?: string;
-}) {
-  return (
-    <label className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium">{label}</span>
-      <input
-        required
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        className="h-11 rounded-md border border-line bg-card px-3 outline-none focus:border-accent"
-      />
-    </label>
-  );
-}
-
-export function SetupForm() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
+export function AuthForm({ setup = false }: { setup?: boolean }) {
+  const action = useMutation();
   return (
     <form
-      className="flex flex-col gap-4"
-      onSubmit={async (event) => {
+      className="stack"
+      method="post"
+      onSubmit={(event) => {
         event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        setPending(true);
-        setError(null);
-        try {
-          await callApi("/api/auth/setup", {
+        const body = Object.fromEntries(new FormData(event.currentTarget));
+        void action.run(async () => {
+          await callApi(setup ? "/api/auth/setup" : "/api/auth/login", {
             method: "POST",
-            body: JSON.stringify({
-              name: form.get("name"),
-              email: form.get("email"),
-              password: form.get("password"),
-            }),
+            body: JSON.stringify(body),
           });
-          router.push("/prompts");
-          router.refresh();
-        } catch (caught) {
-          setError(caught instanceof Error ? caught.message : "Setup failed");
-          setPending(false);
-        }
+          // Drop the previous account's entire navigation cache.
+          window.location.replace("/prompts");
+        });
       }}
     >
-      <Field label="Name" name="name" autoComplete="name" />
-      <Field label="Email" name="email" type="email" autoComplete="email" />
-      <Field label="Password" name="password" type="password" autoComplete="new-password" />
-      {error ? <p className="text-sm text-bad">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-11 rounded-md bg-accent font-medium text-accent-ink disabled:opacity-60"
-      >
-        {pending ? "Creating account…" : "Create admin account"}
-      </button>
-    </form>
-  );
-}
-
-export function LoginForm() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        setPending(true);
-        setError(null);
-        try {
-          await callApi("/api/auth/login", {
-            method: "POST",
-            body: JSON.stringify({
-              email: form.get("email"),
-              password: form.get("password"),
-            }),
-          });
-          router.push("/prompts");
-          router.refresh();
-        } catch (caught) {
-          setError(caught instanceof Error ? caught.message : "Sign in failed");
-          setPending(false);
-        }
-      }}
-    >
-      <Field label="Email" name="email" type="email" autoComplete="email" />
-      <Field label="Password" name="password" type="password" autoComplete="current-password" />
-      {error ? <p className="text-sm text-bad">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-11 rounded-md bg-accent font-medium text-accent-ink disabled:opacity-60"
-      >
-        {pending ? "Signing in…" : "Sign in"}
+      {setup && (
+        <label>
+          Name
+          <input required name="name" autoComplete="name" maxLength={80} />
+        </label>
+      )}
+      <label>
+        Email
+        <input required name="email" type="email" autoComplete="email" maxLength={254} />
+      </label>
+      <label>
+        Password
+        <input
+          required
+          name="password"
+          type="password"
+          minLength={8}
+          maxLength={200}
+          autoComplete={setup ? "new-password" : "current-password"}
+        />
+      </label>
+      {setup && <p className="hint">Use at least 8 characters.</p>}
+      <Feedback error={action.error} />
+      <button type="submit" disabled={action.pending} className="primary">
+        {action.pending ? "Please wait…" : setup ? "Create admin account" : "Sign in"}
       </button>
     </form>
   );
 }
 
 export function SignOutButton() {
-  const router = useRouter();
+  const action = useMutation();
   return (
-    <button
-      type="button"
-      className="text-sm text-muted hover:text-foreground"
-      onClick={async () => {
-        await callApi("/api/auth/logout", { method: "POST" });
-        router.push("/login");
-        router.refresh();
-      }}
-    >
-      Sign out
-    </button>
+    <div>
+      <button
+        type="button"
+        className="quiet"
+        disabled={action.pending}
+        onClick={() =>
+          void action.run(async () => {
+            await callApi("/api/auth/logout", { method: "POST" });
+            window.location.replace("/login");
+          })
+        }
+      >
+        {action.pending ? "Signing out…" : "Sign out"}
+      </button>
+      <Feedback error={action.error} />
+    </div>
   );
 }

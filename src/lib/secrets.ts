@@ -5,8 +5,8 @@ const scryptAsync = promisify(scrypt);
 
 export function authSecret(): string {
   const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 16) {
-    throw new Error("AUTH_SECRET must be set to a string of at least 16 characters");
+  if (!secret || secret.trim().length < 16 || secret.trim() === "replace-with-a-long-random-string") {
+    throw new Error("AUTH_SECRET must be set to a unique random string of at least 16 characters");
   }
   return secret;
 }

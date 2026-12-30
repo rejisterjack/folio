@@ -1,6 +1,6 @@
 import { requireActor } from "@/lib/actors";
 import { handle, isRecord, json, readJson } from "@/lib/http";
-import { deploy, getDeployments } from "@/lib/prompts";
+import { deploy, deploymentOptions, getDeployments, listDeploymentHistory } from "@/lib/prompts";
 import { parseEnvironment, parsePromptKey, parseVersionNumber } from "@/lib/validate";
 
 type Params = { params: Promise<{ key: string }> };
@@ -9,7 +9,12 @@ export async function GET(request: Request, { params }: Params) {
   return handle(async () => {
     await requireActor(request);
     const { key } = await params;
-    return json({ deployments: await getDeployments(parsePromptKey(key)) });
+    const prompt = parsePromptKey(key);
+    const [deployments, history] = await Promise.all([
+      getDeployments(prompt),
+      listDeploymentHistory(prompt),
+    ]);
+    return json({ deployments, history });
   });
 }
 
@@ -24,6 +29,7 @@ export async function POST(request: Request, { params }: Params) {
       parsePromptKey(key),
       parseEnvironment(body.env),
       parseVersionNumber(body.version),
+      deploymentOptions(body),
     );
     return json({ deployment }, 201);
   });

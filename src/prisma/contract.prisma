@@ -56,6 +56,7 @@ model Prompt {
   createdAt   TimestamptzString @default(now())
   updatedAt   temporal.UpdatedAtString
   versions    PromptVersion[]
+  history     DeploymentHistory[]
   deployments PromptDeployment[]
 }
 
@@ -101,4 +102,33 @@ model AuditEvent {
 
   @@index([promptKey, createdAt])
   @@index([createdAt])
+}
+
+model DeploymentHistory {
+  id              String            @id @onCreate(uuid())
+  seq             Int               @default(autoincrement())
+  promptId        String
+  prompt          Prompt            @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  env             Environment
+  version         Int
+  previousVersion Int?
+  actorEmail      String
+  action          String
+  message         String            @default("")
+  createdAt       TimestamptzString @default(now())
+
+  @@index([promptId, env, seq])
+  @@index([promptId, seq])
+}
+
+model RegistryLock {
+  id String @id
+}
+
+model RateWindow {
+  bucket    String @id
+  count     Int
+  expiresAt TimestamptzString
+
+  @@index([expiresAt])
 }

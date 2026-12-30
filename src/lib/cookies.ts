@@ -8,7 +8,8 @@ export function readSessionToken(request: Request): string | null {
     const [name, ...rest] = part.trim().split("=");
     if (name === SESSION_COOKIE) {
       const value = rest.join("=");
-      return value ? decodeURIComponent(value) : null;
+      // Tokens use the URL-safe base64 alphabet and need no URI decoding.
+      return /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
     }
   }
   return null;

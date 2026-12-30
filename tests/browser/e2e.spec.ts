@@ -1,0 +1,135 @@
+import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { Folio } from "../../packages/sdk/src/index";
+
+test("operator workflow from first sign-in through promotion, rollback and revocation", async ({
+  page,
+  baseURL,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const password = randomUUID();
+  const fill = (name: string, value: string) => page.locator('[name="' + name + '"]').fill(value);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await button("Roll back to v1").click();
+  await expect(page.getByRole("status").filter({ hasText: "Production · v1" })).toBeVisible();
+  await button("Deploy v2").click();
+  await page.goto("/setup");
+  await fill("name", "Operator");
+  await fill("email", "operator@example.test");
+  await fill("password", password);
+  await button("Create admin account").click();
+  await expect(page).toHaveURL(/\/prompts$/);
+  await page.goto("/settings/team");
+  await fill("name", "Colleague");
+  await fill("email", "colleague@example.test");
+  await fill("password", password);
+  await button("Add teammate").click();
+  await expect(page.getByText("colleague@example.test", { exact: true })).toBeVisible();
+  await page.goto("/settings/keys");
+  await fill("name", "Backend");
+  await button("Create key").click();
+  const secret = page.getByTestId("api-secret");
+  await expect(secret).toBeVisible();
+  const apiKey = await secret.innerText();
+  const sdk = new Folio({ baseUrl: baseURL!, apiKey, cacheTtlMs: 0 });
+  await page.reload();
+  await expect(button("Revoke")).toBeVisible();
+  await expect(secret).toHaveCount(0);
+  await page.goto("/prompts");
+  await page.getByRole("link", { name: "New prompt" }).click();
+  await fill("key", "support-bot");
+  await fill("name", "Support bot");
+  await button("Create prompt").click();
+  await expect(page).toHaveURL(/\/prompts\/support-bot$/);
+  const production = page.locator("[data-env=production]");
+  const staging = page.locator("[data-env=staging]");
+  for (const n of [1, 2, 3]) {
+    await fill("message", "Change " + n);
+    await fill("content", "Answer honestly.\nTone " + n);
+    await button("Save version").click();
+    await expect(page.locator("select[name=version]")).toHaveValue(String(n));
+    const row = n === 2 ? staging : production;
+    await row.getByRole("button", { name: "Deploy v" + n }).click();
+    await expect(row.getByText("v" + n + " is live")).toBeVisible();
+  }
+  await expect(page.getByText("Roll back to v1", { exact: true })).toBeVisible();
+  expect((await sdk.getPrompt("support-bot")).version).toBe(3);
+  expect((await sdk.getPrompt("support-bot", { env: "staging" })).version).toBe(2);
+  await page.getByRole("combobox", { name: "From", exact: true }).selectOption("1");
+  await page.getByRole("combobox", { name: "To", exact: true }).selectOption("3");
+  await expect(page.locator("#diff table")).toContainText("Tone 1");
+  await expect(page.locator("#diff table")).toContainText("Tone 3");
+  await page.route("**/api/prompts/support-bot/diff?*", (route) => route.abort(), { times: 1 });
+  await button("Swap").click();
+  await button("Retry comparison").click();
+  await expect(page.locator("#diff table")).toContainText("Tone 3");
+  await button("View v1").click();
+  await expect(page.locator("pre").filter({ hasText: "Tone 1" })).toBeVisible();
+  await production.getByText("Roll back to v1", { exact: true }).click();
+  await expect(production.getByText("v1", { exact: true })).toBeVisible();
+  expect(await sdk.get("support-bot")).toBe("Answer honestly.\nTone 1");
+  expect((await sdk.getPrompt("support-bot", { env: "staging" })).version).toBe(2);
+  await fill("message", "Keep my draft");
+  await fill("content", "Unsaved text");
+  const competing = await page.request.post(baseURL + "/api/prompts/support-bot/versions", {
+    data: { content: "Another editor", message: "New version", expectedVersion: 3 },
+  });
+  expect(competing.status()).toBe(201);
+  await button("Save version").click();
+  const rebase = button("Keep draft and use v4 as base");
+  await expect(rebase).toBeVisible();
+  await expect(button("Save version")).toBeDisabled();
+  await expect(page.locator("[name=content]")).toHaveValue("Unsaved text");
+  await rebase.click();
+  await button("Save version").click();
+  await expect(page.locator("select[name=version]")).toHaveValue("5");
+  expect((await sdk.getPrompt("support-bot")).version).toBe(1);
+  await page.goto("/audit");
+  await fill("prompt", "support-bot");
+  await button("Filter").click();
+  await expect(page).toHaveURL(/prompt=support-bot/);
+  const event = page.getByRole("listitem").filter({ hasText: "Rolled back" });
+  await expect(event).toContainText("operator@example.test");
+  await expect(event).toContainText("v3 → v1");
+  await expect(event.locator("time")).toHaveAttribute("datetime", /.+/);
+  await page.goto("/settings/keys");
+  page.once("dialog", (d) => d.accept());
+  await button("Revoke").click();
+  await expect(page.getByText(/Revoked/).first()).toBeVisible();
+  await expect(sdk.get("support-bot")).rejects.toThrow(/401/);
+  await button("Sign out").click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto("/prompts/support-bot");
+  await expect(page).toHaveURL(/\/login$/);
+  await fill("email", "colleague@example.test");
+  await fill("password", password);
+  await button("Sign in").click();
+  await expect(page).toHaveURL(/\/prompts$/);
+  await page.goto("/settings/keys");
+  await expect(page.getByText(/Only admins/)).toBeVisible();
+  await expect(button("Create key")).toHaveCount(0);
+  // The valid key "new" overlaps the dashboard's creation route.
+  await page.goto("/prompts/new");
+  await fill("key", "new");
+  await fill("name", "Reserved route example");
+  await button("Create prompt").click();
+  await expect(page).toHaveURL(/\/prompts\/new\?view=detail$/);
+  await expect(page.getByRole("heading", { name: "Reserved route example" })).toBeVisible();
+  for (const n of [1, 2]) {
+    await fill("message", "Review page " + n);
+    await fill("content", "First line\n" + "Context\n".repeat(155) + "Ending " + n);
+    await button("Save version").click();
+    await expect(page.locator("select[name=version]")).toHaveValue(String(n));
+  }
+  await expect(page.locator("#diff table")).toContainText("First line");
+  await button("Next").click();
+  await expect(page.locator("#diff table")).toContainText("Ending 2");
+  await button("Previous").click();
+  await expect(page.locator("#diff table")).toContainText("First line");
+  await page.goto("/prompts");
+  await page.getByRole("link", { name: /Reserved route example/ }).click();
+  await expect(page).toHaveURL(/\/prompts\/new\?view=detail$/);
+  expect(errors).toEqual([]);
+});

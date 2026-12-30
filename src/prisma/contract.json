@@ -12,6 +12,10 @@
       "model": "AuditEvent",
       "namespace": "public"
     },
+    "DeploymentHistory": {
+      "model": "DeploymentHistory",
+      "namespace": "public"
+    },
     "Prompt": {
       "model": "Prompt",
       "namespace": "public"
@@ -22,6 +26,14 @@
     },
     "PromptVersion": {
       "model": "PromptVersion",
+      "namespace": "public"
+    },
+    "RateWindow": {
+      "model": "RateWindow",
+      "namespace": "public"
+    },
+    "RegistryLock": {
+      "model": "RegistryLock",
       "namespace": "public"
     },
     "Session": {
@@ -275,6 +287,140 @@
               "table": "AuditEvent"
             }
           },
+          "DeploymentHistory": {
+            "fields": {
+              "action": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "actorEmail": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "env": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Environment",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "message": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "previousVersion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "promptId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "seq": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "version": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "prompt": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "promptId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Prompt",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "action": {
+                  "column": "action"
+                },
+                "actorEmail": {
+                  "column": "actorEmail"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "env": {
+                  "column": "env"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "message": {
+                  "column": "message"
+                },
+                "previousVersion": {
+                  "column": "previousVersion"
+                },
+                "promptId": {
+                  "column": "promptId"
+                },
+                "seq": {
+                  "column": "seq"
+                },
+                "version": {
+                  "column": "version"
+                }
+              },
+              "namespaceId": "public",
+              "table": "DeploymentHistory"
+            }
+          },
           "Prompt": {
             "fields": {
               "createdAt": {
@@ -333,6 +479,21 @@
                 },
                 "to": {
                   "model": "PromptDeployment",
+                  "namespace": "public"
+                }
+              },
+              "history": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "promptId"
+                  ]
+                },
+                "to": {
+                  "model": "DeploymentHistory",
                   "namespace": "public"
                 }
               },
@@ -604,6 +765,68 @@
               },
               "namespaceId": "public",
               "table": "PromptVersion"
+            }
+          },
+          "RateWindow": {
+            "fields": {
+              "bucket": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "count": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "bucket": {
+                  "column": "bucket"
+                },
+                "count": {
+                  "column": "count"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "RateWindow"
+            }
+          },
+          "RegistryLock": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "RegistryLock"
             }
           },
           "Session": {
@@ -1021,6 +1244,142 @@
               },
               "uniques": []
             },
+            "DeploymentHistory": {
+              "checks": [
+                {
+                  "expression": "\"env\" IN ('development', 'staging', 'production')",
+                  "name": "DeploymentHistory_env_check_f600d2c9",
+                  "prefix": "DeploymentHistory_env_check"
+                }
+              ],
+              "columns": {
+                "action": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "actorEmail": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "env": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Environment",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "message": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nullable": false
+                },
+                "previousVersion": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "promptId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "seq": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "version": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "DeploymentHistory_promptId_idx_a2f13cad"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "promptId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "DeploymentHistory"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Prompt"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "promptId",
+                    "env",
+                    "seq"
+                  ],
+                  "name": "DeploymentHistory_promptId_env_seq_idx_1caa0c36",
+                  "prefix": "DeploymentHistory_promptId_env_seq_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "promptId"
+                  ],
+                  "name": "DeploymentHistory_promptId_idx_a2f13cad",
+                  "prefix": "DeploymentHistory_promptId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "promptId",
+                    "seq"
+                  ],
+                  "name": "DeploymentHistory_promptId_seq_idx_b3f10344",
+                  "prefix": "DeploymentHistory_promptId_seq_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Prompt": {
               "columns": {
                 "createdAt": {
@@ -1316,6 +1675,59 @@
                 }
               ]
             },
+            "RateWindow": {
+              "columns": {
+                "bucket": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "count": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "expiresAt"
+                  ],
+                  "name": "RateWindow_expiresAt_idx_6b6b8c10",
+                  "prefix": "RateWindow_expiresAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "bucket"
+                ]
+              },
+              "uniques": []
+            },
+            "RegistryLock": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Session": {
               "columns": {
                 "createdAt": {
@@ -1485,10 +1897,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "3045ad0db7b18fb75e4c92be611ad3ceaf79ffb68eb141adeea1a4ddf0cffc6e"
+    "storageHash": "4a7575f4caf004fd547ab014c7ad6a8960b98f4eebf6c9d41096d4a15c9212b5"
   },
   "execution": {
-    "executionHash": "ba6bb311be8dca7725c834a25f71e14a4733cc879528702fe2eb89d7bce75011",
+    "executionHash": "322c99f0d83f2c211d59342612504eab6abe32e3b639cd9e2ad0b2db9cfd3db5",
     "mutations": {
       "defaults": [
         {
@@ -1509,6 +1921,17 @@
           },
           "ref": {
             "entry": "AuditEvent",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "DeploymentHistory",
             "field": "id",
             "namespace": "public"
           }

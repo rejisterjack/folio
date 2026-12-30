@@ -1,7 +1,7 @@
 import { requireActor } from "@/lib/actors";
 import { handle, isRecord, json, readJson } from "@/lib/http";
 import { createVersion, listVersions } from "@/lib/prompts";
-import { parseContent, parseMessage, parsePromptKey } from "@/lib/validate";
+import { parseContent, parseExpectedVersion, parseMessage, parsePromptKey } from "@/lib/validate";
 
 type Params = { params: Promise<{ key: string }> };
 
@@ -22,6 +22,7 @@ export async function POST(request: Request, { params }: Params) {
     const version = await createVersion(actor, parsePromptKey(key), {
       content: parseContent(body.content),
       message: parseMessage(body.message),
+      expectedVersion: parseExpectedVersion(body.expectedVersion),
     });
     return json({ version }, 201);
   });

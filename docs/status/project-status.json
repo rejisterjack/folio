@@ -1,0 +1,210 @@
+[
+  {
+    "feature": "Build and dependency hygiene",
+    "phase": "Phase 1 — Foundations",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:package.json:10 · ebbee51:package.json:13",
+    "missing": "Build runs migrations implicitly. The existing test command runs two files.",
+    "source_doc": "Inferred from README.md § CI/CD"
+  },
+  {
+    "feature": "Recoverable deployment history and write locks",
+    "phase": "Phase 1 — Foundations",
+    "status": "⏳ Pending",
+    "evidence": "ebbee51:src/prisma/contract.prisma:78 · ebbee51:src/lib/prompts.ts:185",
+    "missing": "A current pointer alone cannot identify the previous deployment. No shared empty-registry lock.",
+    "source_doc": "VISION.md § What it does"
+  },
+  {
+    "feature": "Atomic audit writes and paging",
+    "phase": "Phase 1 — Foundations",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/lib/audit.ts:11 · ebbee51:src/lib/audit.ts:25",
+    "missing": "Writes use the global client. The list stops at a fixed limit.",
+    "source_doc": "VISION.md § What it does"
+  },
+  {
+    "feature": "Service health and redacted diagnostics",
+    "phase": "Phase 1 — Foundations",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/app/api/health/route.ts:6 · ebbee51:src/lib/http.ts:44",
+    "missing": "A basic query cannot detect a missing schema. Raw internal errors reach logs.",
+    "source_doc": "Inferred from README.md § CI/CD"
+  },
+  {
+    "feature": "Write validation and abuse controls",
+    "phase": "Phase 2 — Identity and administration",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/lib/http.ts:19 · ebbee51:src/lib/actors.ts:46",
+    "missing": "Unbounded JSON and missing shared login and user write limits.",
+    "source_doc": "Inferred from README.md § Status"
+  },
+  {
+    "feature": "First owner and session lifecycle",
+    "phase": "Phase 2 — Identity and administration",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/lib/auth.ts:31 · ebbee51:src/lib/cookies.ts:32",
+    "missing": "Concurrent transactions can both observe zero users. Session handling needs expiry and race proof.",
+    "source_doc": "README.md § Deploy"
+  },
+  {
+    "feature": "Team roles and last-admin safety",
+    "phase": "Phase 2 — Identity and administration",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/lib/team.ts:39 · ebbee51:src/lib/team.ts:45",
+    "missing": "The last-admin check and delete can race. User changes need attribution.",
+    "source_doc": "README.md § Status"
+  },
+  {
+    "feature": "API key lifecycle",
+    "phase": "Phase 2 — Identity and administration",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/lib/api-keys.ts:17 · ebbee51:src/lib/api-keys.ts:40",
+    "missing": "Key writes and audit events can diverge. Concurrent revocation needs a single event.",
+    "source_doc": "README.md § Status"
+  },
+  {
+    "feature": "Rollback to a real deployment",
+    "phase": "Phase 3 — Registry and runtime",
+    "status": "🛑 Broken",
+    "evidence": "ebbee51:src/lib/prompts.ts:240 · ebbee51:src/lib/prompts.ts:248",
+    "missing": "Subtracting one restores a never-deployed v2 after a production v1 to v3 jump.",
+    "source_doc": "VISION.md § What it does"
+  },
+  {
+    "feature": "Named prompts and immutable revisions",
+    "phase": "Phase 3 — Registry and runtime",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/lib/prompts.ts:131 · ebbee51:src/lib/validate.ts:56",
+    "missing": "Competing saves can select the same version number. Empty messages are accepted.",
+    "source_doc": "VISION.md § What it does"
+  },
+  {
+    "feature": "Independent promotion and conflict protection",
+    "phase": "Phase 3 — Registry and runtime",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/lib/prompts.ts:185 · ebbee51:src/lib/prompts.ts:207",
+    "missing": "Environment pointers exist without revision checks or transactional history.",
+    "source_doc": "VISION.md § What it does"
+  },
+  {
+    "feature": "Side-by-side comparison engine",
+    "phase": "Phase 3 — Registry and runtime",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/lib/diff.ts:21 · ebbee51:src/components/diff-view.tsx:92",
+    "missing": "Very different long inputs can exhaust memory and render all rows.",
+    "source_doc": "VISION.md § What it does"
+  },
+  {
+    "feature": "Bearer runtime and registry consistency",
+    "phase": "Phase 3 — Registry and runtime",
+    "status": "✅ Done",
+    "evidence": "ebbee51:src/app/api/v1/prompts/[key]/route.ts:10 · ebbee51:src/lib/prompts.ts:251",
+    "missing": "Runtime route and model are connected. Add live regression coverage.",
+    "source_doc": "VISION.md § What done looks like"
+  },
+  {
+    "feature": "Login, keys and team screens",
+    "phase": "Phase 4 — Dashboard",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/components/auth-forms.tsx:98 · ebbee51:src/components/settings-forms.tsx:42",
+    "missing": "Session transitions and admin feedback need integration with the hardened API.",
+    "source_doc": "README.md § Status"
+  },
+  {
+    "feature": "Reviewable drafts and one-click recovery",
+    "phase": "Phase 4 — Dashboard",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/components/prompt-forms.tsx:85 · ebbee51:src/components/deploy-controls.tsx:42 · ebbee51:src/app/(app)/prompts/[key]/page.tsx:67",
+    "missing": "Draft conflicts, revision inspection and exact rollback targets need visible controls.",
+    "source_doc": "VISION.md § What done looks like"
+  },
+  {
+    "feature": "Diff viewer and searchable audit",
+    "phase": "Phase 4 — Dashboard",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/components/diff-view.tsx:82 · ebbee51:src/app/(app)/audit/page.tsx:22",
+    "missing": "Missing bounded navigation, retry and complete audit browsing.",
+    "source_doc": "VISION.md § What done looks like"
+  },
+  {
+    "feature": "Homepage walkthrough and accessible navigation",
+    "phase": "Phase 4 — Dashboard",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:src/app/page.tsx:23 · ebbee51:src/app/globals.css:1",
+    "missing": "Static introduction lacks an interactive recovery example and verified small-screen states.",
+    "source_doc": "VISION.md § How I portray it"
+  },
+  {
+    "feature": "Typed runtime fetch and bounded cache",
+    "phase": "Phase 5 — SDK",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:packages/sdk/src/index.ts:30 · ebbee51:packages/sdk/src/index.ts:64 · ebbee51:packages/sdk/src/index.ts:84",
+    "missing": "Runtime results can silently use a mismatched environment. Cache growth and request duration lack bounds.",
+    "source_doc": "README.md § SDK"
+  },
+  {
+    "feature": "Installable server consumer",
+    "phase": "Phase 5 — SDK",
+    "status": "⏳ Pending",
+    "evidence": "ebbee51:package.json:14 · ebbee51:packages/sdk/package.json:1",
+    "missing": "No installed-consumer test against a running registry.",
+    "source_doc": "Inferred from README.md § SDK"
+  },
+  {
+    "feature": "Production-server harness and backup recovery",
+    "phase": "Final phase — Release and operations",
+    "status": "⏳ Pending",
+    "evidence": "ebbee51:package.json:14 · ebbee51:.github/workflows/ci.yml:38",
+    "missing": "Missing disposable upgrade, restart and restore coverage.",
+    "source_doc": "Inferred from README.md § CI/CD"
+  },
+  {
+    "feature": "Browser and accessibility regression suite",
+    "phase": "Final phase — Release and operations",
+    "status": "⏳ Pending",
+    "evidence": "ebbee51:package.json:14 · ebbee51:.github/workflows/ci.yml:38",
+    "missing": "No browser exercise of the operator journey or responsive checks.",
+    "source_doc": "Inferred from README.md § CI/CD"
+  },
+  {
+    "feature": "Main-only CI and SDK promotion",
+    "phase": "Final phase — Release and operations",
+    "status": "🔄 Partial",
+    "evidence": "ebbee51:.github/workflows/ci.yml:38 · ebbee51:.github/workflows/publish-sdk.yml:34",
+    "missing": "Publishing runs independently of CI and the workflow force-moves a tag.",
+    "source_doc": "README.md § CI/CD"
+  },
+  {
+    "feature": "Reproducible installation and operator guidance",
+    "phase": "Final phase — Release and operations",
+    "status": "🛑 Broken",
+    "evidence": "ebbee51:README.md:48 · ebbee51:README.md:64 · ebbee51:package.json:10",
+    "missing": "Contradictory cache guidance and a local tutorial that omits migration on an empty database.",
+    "source_doc": "VISION.md § What done looks like"
+  },
+  {
+    "feature": "Reference registry availability",
+    "phase": "Final phase — Release and operations",
+    "status": "🛑 Broken",
+    "evidence": "ebbee51:README.md:7",
+    "missing": "GET /, /login, /prompts, /api/health and /api/live returned HTTP 402 DEPLOYMENT_DISABLED.",
+    "source_doc": "README.md § Deploy"
+  },
+  {
+    "feature": "Timed Vercel and Neon onboarding",
+    "phase": "Final phase — Release and operations",
+    "status": "❓ Unknown",
+    "evidence": "ebbee51:README.md:13 · ebbee51:src/app/page.tsx:33",
+    "missing": "The button exists. No fresh hosted installation was timed.",
+    "source_doc": "VISION.md § What done looks like"
+  },
+  {
+    "feature": "SDK publication and release sign-off",
+    "phase": "Final phase — Release and operations",
+    "status": "⏳ Pending",
+    "evidence": "ebbee51:packages/sdk/package.json:3",
+    "missing": "npm view returned 0.1.0. The new 0.2.0 package is local.",
+    "source_doc": "README.md § CI/CD"
+  }
+]

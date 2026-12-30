@@ -1,0 +1,41 @@
+# Folio release verification · 30 December 2026
+
+**Decision — hold public release.** Local development and verification passed on the candidate recorded with this file on `dev`. Reference hosting returned 402. Hosted CI for this candidate, fresh Vercel and Neon setup time, production migration and npm promotion remain unverified. No deployment, publish, remote Git write or live database mutation was performed.
+
+## Local evidence
+
+Used Node 24.24.0, npm 11.21.3, Next.js 16.5.3, disposable PostgreSQL 16 on loopback and Playwright Chromium. The local fixture used Docker and a random host port. See [the reproducible procedure](../OPERATIONS.md#repeatable-release-checks). The combined check stopped on any nonzero command and exited 0.
+
+| Check | Observed outcome |
+| --- | --- |
+| Original `node --experimental-strip-types --test src/lib/diff.test.ts packages/sdk/src/index.test.ts` | 5 passed across the original diff and SDK suites. |
+| `npm ci --no-fund` and contract hash comparison | 692 packages installed. All four files in src/prisma matched the pre-install hashes. |
+| `npm audit` and `npm audit --omit=dev` | Both returned `found 0 vulnerabilities`. The earlier dependency scan before remediation reported 11 moderate, 14 high and 2 critical findings. |
+| `npm run db:migrate` in CI mode on an empty database, then `npx prisma db verify --strict` | Applied 3 migrations, 42 operations. Marker and schema matched. On the current fixture migration returned already up to date. |
+| `npm run lint`, `npm run typecheck` | Passed ESLint, Next route type generation, TypeScript for app, SDK and tests. |
+| `npm test` | 26 passed, 0 failed, skipped or cancelled. Includes 11 SDK, 5 diff, 8 identity and 2 release-policy tests. |
+| `npm run sdk:build` and `npm run build` | SDK declarations and ESM compiled. Next production build compiled and generated 22/22 static pages. |
+| `npm run test:release` · identity | Concurrent setup, member and admin separation, concurrent removal, audit failure atomicity, key revocation, expired and logged-out sessions, throttling and origin checks passed. See `tests/identity.mjs`. |
+| Same run · registry and package | `Verified packed TypeScript consumer 0.2.0`. Installed offline, compiled, then called the real server. Three environments, revision conflicts, sequential appends, rollback, cached reads, revocation, audit paging and forced final-write failure passed in `tests/registry.mjs`. |
+| Same run · recovery | `tests/upgrade.sql` and `tests/verify.mjs` upgraded the prior schema, replayed migrations, rolled back production v3 to v1, retained staging v2, restarted and restored a custom-format dump to another database. Strict verification and reads passed. The missing-history simulation returned readiness 503 while liveness stayed 200. |
+| Same run · Chromium workflow | 1 passed in 11.3 seconds. Setup, team, issue key, edit, deploy, saved-version inspection, interrupted diff retry, rollback, conflicting draft, audit, revoke, logout and member restrictions. |
+| Same run · accessibility | 1 passed in 7.6 seconds. Nine routes at 360 and 1280 pixels, no serious or critical axe violations or page-wide overflow. Tab focus and uncaught page errors checked. |
+| `npm run test:e2e` and `npm run test:accessibility` on fresh databases | 1 passed in 11.0 seconds and 1 passed in 7.5 seconds, respectively. No automatic retries. |
+| Extended `npm run test:e2e`, lint, type checks and `npm run test:release` | All passed again after adding the member workflow for prompt key `new` and two-way diff paging. Standalone browser run took 13.2 seconds. Combined suite reported 11.8 seconds for the workflow and 8.0 seconds for accessibility. |
+| `npm ls --all` and local document validation | Dependency tree exited 0. Checked 23 relative links across eight Markdown files, 26 task IDs, dependency order, source-feature mapping and file existence. |
+| `actionlint` v1.7.9 and `node scripts/check-release.mjs` | Local workflow syntax and ordinary commit metadata checks passed. No secrets or registry write used. |
+
+The first browser run timed out on the From selector. Explicit accessible names and role-based selectors resolved it. The expanded operator test and its rerun passed. Injected 500 and 503 responses are expected assertions in disposable databases. Automated Chromium checks cover the listed scenarios only. No manual screen-reader, other-browser or sustained-load certification is claimed.
+
+The CLI warns about Prisma skills synchronization and npm reports deprecated ESLint 9 plus unapproved dependency install-script notices. Installed React and JSX accessibility lint plugins declare peer ranges through ESLint 9. Revisit the toolchain, Prisma release candidates and transitive overrides together when upgrading. A clean audit reflects the advisory set available at the time.
+
+## External checks
+
+| Read-only check | Observed outcome | Release condition |
+| --- | --- | --- |
+| `git ls-remote origin refs/heads/dev refs/heads/main` | dev `ebbee51`, main `79b0751` | Verify approved main SHA and its hosted CI before rollout. |
+| GET `https://folio.rejisterjack.com` at /, /login, /prompts, /api/live and /api/health | All returned HTTP/2 402 and `x-vercel-error: DEPLOYMENT_DISABLED` on repeat checks. | Restore hosting access, verify healthy endpoints and authenticated behavior. The response does not establish the reason hosting was disabled. |
+| Fresh provider clone | No new external resources created | Time a fresh registry, verify under five minutes and record results. |
+| `npm view @rejisterjack/folio version` | 0.1.0 | Confirm 0.2.0 after an approved release and repeat consumer checks against npm. |
+
+Follow [production approval](../OPERATIONS.md#production-approval) and record release evidence against F24–F26 in [implementation progress](IMPLEMENTATION_PROGRESS.md).

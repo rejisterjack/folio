@@ -7,32 +7,53 @@
   ],
   "scripts": {
     "dev": "next dev",
-    "build": "prisma db migrate && next build",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit && tsc -p packages/sdk --noEmit",
-    "test": "tsx --test src/lib/diff.test.ts packages/sdk/src/index.test.ts",
+    "typecheck": "next typegen && tsc --noEmit && tsc -p packages/sdk --noEmit && tsc -p tsconfig.tests.json",
+    "test": "tsx --test src/lib/*.test.ts packages/sdk/src/*.test.ts tests/*.test.mjs",
     "sdk:build": "npm run build -w @rejisterjack/folio",
     "contract:emit": "prisma contract emit",
-    "postinstall": "prisma contract emit"
+    "postinstall": "prisma contract emit",
+    "db:migrate": "prisma db migrate",
+    "test:integration": "node tests/verify.mjs integration",
+    "test:e2e": "node tests/verify.mjs e2e",
+    "test:accessibility": "node tests/verify.mjs accessibility",
+    "test:recovery": "node tests/verify.mjs recovery",
+    "test:release": "node tests/verify.mjs all"
   },
   "dependencies": {
     "@prisma/orm-postgres": "8.0.0-rc.21",
     "dotenv": "^18.0.9",
-    "next": "16.4.3",
+    "next": "16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.5.3",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.3",
     "prisma": "8.0.0-rc.28",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@hono/node-server@1": "2.2.0",
+    "hono@4": "4.13.28",
+    "lodash@4": "4.18.1",
+    "valibot@1": "1.6.0",
+    "@vercel/nft@1": "1.11.23",
+    "@mapbox/node-pre-gyp": {
+      "tar": "8.2.3"
+    }
   }
 }

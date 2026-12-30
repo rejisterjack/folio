@@ -1,11 +1,7 @@
 import { requireActor } from "@/lib/actors";
 import { handle, isRecord, json, readJson } from "@/lib/http";
-import { rollback } from "@/lib/prompts";
-import {
-  parseEnvironment,
-  parseOptionalVersionNumber,
-  parsePromptKey,
-} from "@/lib/validate";
+import { deploymentOptions, rollback } from "@/lib/prompts";
+import { parseEnvironment, parseOptionalVersionNumber, parsePromptKey } from "@/lib/validate";
 
 type Params = { params: Promise<{ key: string }> };
 
@@ -20,6 +16,7 @@ export async function POST(request: Request, { params }: Params) {
       parsePromptKey(key),
       parseEnvironment(body.env),
       parseOptionalVersionNumber(body.version),
+      deploymentOptions(body),
     );
     return json({ deployment });
   });

@@ -1,148 +1,193 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { callApi } from "@/components/client-api";
+import { useLayoutEffect, useState } from "react";
+import { callApi, useMutation } from "./client-api";
+import { Feedback, Stamp } from "./ui";
 
-export function CreateKeyForm() {
-  const router = useRouter();
-  const [secret, setSecret] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+type KeyRow = { id: string; name: string; prefix: string; createdAt: string; revokedAt: string | null };
 
+export function KeyManager({ keys }: { keys: KeyRow[] }) {
+  const action = useMutation();
+  const [issued, setIssued] = useState<{ id: string; secret: string } | null>(null);
+  const [copyState, setCopyState] = useState("");
+  useLayoutEffect(() => {
+    // Discard the one-time secret when navigating away, including cached pages.
+    const hide = () => setIssued(null);
+    window.addEventListener("pagehide", hide);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      hide();
+    };
+  }, []);
+  async function copy() {
+    if (!issued) return;
+    try {
+      await navigator.clipboard.writeText(issued.secret);
+      setCopyState("Copied");
+    } catch {
+      setCopyState("Clipboard unavailable. Select and copy the key manually.");
+    }
+  }
+  function revoke(row: KeyRow) {
+    if (!window.confirm("Revoke " + row.name + "? Applications using this key will lose access.")) return;
+    void action.run(async () => {
+      await callApi("/api/api-keys/" + encodeURIComponent(row.id), { method: "DELETE" });
+      if (row.id === issued?.id) setIssued(null);
+      return "Key revoked.";
+    });
+  }
   return (
-    <div className="flex flex-col gap-4">
+    <section className="panel stack" aria-label="Manage API keys">
       <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={async (event) => {
+        className="row"
+        method="post"
+        onSubmit={(event) => {
           event.preventDefault();
-          const formElement = event.currentTarget;
-          const form = new FormData(formElement);
-          setError(null);
-          try {
-            const data = await callApi<{ key: { secret: string } }>("/api/api-keys", {
+          const el = event.currentTarget;
+          const body = Object.fromEntries(new FormData(el));
+          void action.run(async () => {
+            const result = await callApi<{ key: { id: string; secret: string } }>("/api/api-keys", {
               method: "POST",
-              body: JSON.stringify({ name: form.get("name") }),
+              body: JSON.stringify(body),
             });
-            setSecret(data.key.secret);
-            formElement.reset();
-            router.refresh();
-          } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "Could not create the key");
-          }
+            setIssued(result.key);
+            setCopyState("");
+            el.reset();
+            return "Key created.";
+          });
         }}
       >
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">Key name</span>
-          <input required name="name" className="h-11 rounded-md border border-line bg-card px-3" />
+        <label>
+          Key name
+          <input name="name" maxLength={80} required placeholder="Support agent" />
         </label>
-        <button type="submit" className="h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-ink">
+        <button className="primary align-end" type="submit" disabled={action.pending || !!issued}>
           Create key
         </button>
       </form>
-      {secret ? (
-        <p className="rounded-md border border-line bg-card p-4 text-sm">
-          Copy this secret now. It will not be shown again.
-          <code className="mt-2 block break-all font-mono text-xs">{secret}</code>
-        </p>
-      ) : null}
-      {error ? <p className="text-sm text-bad">{error}</p> : null}
-    </div>
-  );
-}
-
-export function RevokeKeyButton({ id }: { id: string }) {
-  const router = useRouter();
-  return (
-    <button
-      type="button"
-      className="text-sm text-bad"
-      onClick={async () => {
-        await callApi(`/api/api-keys/${id}`, { method: "DELETE" });
-        router.refresh();
-      }}
-    >
-      Revoke
-    </button>
+      <Feedback error={action.error} notice={action.notice} />
+      {issued && (
+        <div className="secret stack">
+          <p>Copy this secret now. It will not be shown again.</p>
+          <code data-testid="api-secret">{issued.secret}</code>
+          <div className="row">
+            <button onClick={() => void copy()}>Copy key</button>
+            <button onClick={() => setIssued(null)}>Hide key</button>
+            <span role="status">{copyState}</span>
+          </div>
+        </div>
+      )}
+      {keys.length ? (
+        <ul className="records">
+          {keys.map((row) => (
+            <li key={row.id}>
+              <div className="entry">
+                <strong>{row.name}</strong>
+                <p className="hint">
+                  <code>{row.prefix}…</code> · Created <Stamp value={row.createdAt} />
+                </p>
+              </div>
+              {row.revokedAt ? (
+                <span className="hint">
+                  Revoked <Stamp value={row.revokedAt} />
+                </span>
+              ) : (
+                <button
+                  className="danger"
+                  type="button"
+                  disabled={action.pending}
+                  onClick={() => revoke(row)}
+                >
+                  Revoke
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="description">No keys yet. Create one for each application that reads prompts.</p>
+      )}
+    </section>
   );
 }
 
 export function CreateUserForm() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-
+  const action = useMutation();
   return (
     <form
-      className="grid gap-3 sm:grid-cols-2"
-      onSubmit={async (event) => {
+      className="panel stack"
+      method="post"
+      onSubmit={(event) => {
         event.preventDefault();
-        const formElement = event.currentTarget;
-        const form = new FormData(formElement);
-        setError(null);
-        try {
-          await callApi("/api/users", {
-            method: "POST",
-            body: JSON.stringify({
-              name: form.get("name"),
-              email: form.get("email"),
-              password: form.get("password"),
-              role: form.get("role"),
-            }),
-          });
-          formElement.reset();
-          router.refresh();
-        } catch (caught) {
-          setError(caught instanceof Error ? caught.message : "Could not add the teammate");
-        }
+        const element = event.currentTarget;
+        const data = Object.fromEntries(new FormData(element));
+        void action.run(async () => {
+          await callApi("/api/users", { method: "POST", body: JSON.stringify(data) });
+          element.reset();
+          return "Teammate added.";
+        });
       }}
     >
-      <input required name="name" placeholder="Name" className="h-11 rounded-md border border-line bg-card px-3" />
-      <input
-        required
-        name="email"
-        type="email"
-        placeholder="Email"
-        className="h-11 rounded-md border border-line bg-card px-3"
-      />
-      <input
-        required
-        name="password"
-        type="password"
-        placeholder="Password"
-        className="h-11 rounded-md border border-line bg-card px-3"
-      />
-      <select name="role" className="h-11 rounded-md border border-line bg-card px-3">
-        <option value="member">Member</option>
-        <option value="admin">Admin</option>
-      </select>
-      <button type="submit" className="h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-ink sm:col-span-2">
-        Add teammate
-      </button>
-      {error ? <p className="text-sm text-bad sm:col-span-2">{error}</p> : null}
+      <h2>Add a teammate</h2>
+      <p className="hint">Share access details privately. Folio does not send an invitation email.</p>
+      <div className="form-grid">
+        <label>
+          Name
+          <input name="name" autoComplete="off" maxLength={80} required />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" autoComplete="off" maxLength={254} required />
+        </label>
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={200}
+            placeholder="At least 8 characters"
+            required
+          />
+        </label>
+        <label>
+          Role
+          <select name="role">
+            <option value="member">Member</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+      </div>
+      <Feedback error={action.error} notice={action.notice} />
+      <div>
+        <button className="primary" type="submit" disabled={action.pending}>
+          {action.pending ? "Adding…" : "Add teammate"}
+        </button>
+      </div>
     </form>
   );
 }
 
-export function RemoveUserButton({ id }: { id: string }) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+export function RemoveUserButton({ id, email }: { id: string; email: string }) {
+  const action = useMutation();
   return (
-    <span className="flex items-center gap-3">
+    <div className="row">
       <button
+        className="danger"
+        disabled={action.pending}
         type="button"
-        className="text-sm text-bad"
-        onClick={async () => {
-          setError(null);
-          try {
-            await callApi(`/api/users/${id}`, { method: "DELETE" });
-            router.refresh();
-          } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "Could not remove teammate");
-          }
+        onClick={() => {
+          if (window.confirm("Remove " + email + "? Their sessions and API keys will stop working."))
+            void action.run(async () => {
+              await callApi("/api/users/" + encodeURIComponent(id), { method: "DELETE" });
+              return "Teammate removed.";
+            });
         }}
       >
         Remove
       </button>
-      {error ? <span className="text-xs text-bad">{error}</span> : null}
-    </span>
+      <Feedback error={action.error} />
+    </div>
   );
 }

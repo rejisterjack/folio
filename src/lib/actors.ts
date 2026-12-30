@@ -1,6 +1,7 @@
 import { db } from "@/prisma/db";
 import { readBearer, readSessionToken } from "@/lib/cookies";
-import { HttpError } from "@/lib/http";
+import { consumeWindow } from "@/lib/auth-limits";
+import { assertSameOrigin, HttpError } from "@/lib/http";
 import { hashToken } from "@/lib/secrets";
 
 export type Actor = {
@@ -27,14 +28,11 @@ export function toActor(user: UserRow): Actor {
 }
 
 export async function findUserBySessionToken(token: string): Promise<Actor | null> {
-  const session = await db.orm.public.Session.whereUnique({ tokenHash: hashToken(token) }).first();
-  if (!session) return null;
-  if (Date.parse(session.expiresAt) <= Date.now()) {
-    await db.orm.public.Session.whereUnique({ id: session.id }).delete();
-    return null;
-  }
-  const user = await db.orm.public.User.whereUnique({ id: session.userId }).first();
-  return user ? toActor(user) : null;
+  const session = await db.orm.public.Session.whereUnique({ tokenHash: hashToken(token) })
+    .include("user")
+    .first();
+  if (!session?.user || !(Date.parse(session.expiresAt) > Date.now())) return null;
+  return toActor(session.user);
 }
 
 export async function actorFromRequest(request: Request): Promise<Actor | null> {
@@ -44,8 +42,11 @@ export async function actorFromRequest(request: Request): Promise<Actor | null> 
 }
 
 export async function requireActor(request: Request): Promise<Actor> {
+  const write = request.method !== "GET" && request.method !== "HEAD";
+  if (write) assertSameOrigin(request);
   const actor = await actorFromRequest(request);
   if (!actor) throw new HttpError(401, "Sign in required");
+  if (write) await consumeWindow("actor", actor.id);
   return actor;
 }
 

@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'3045ad0db7b18fb75e4c92be611ad3ceaf79ffb68eb141adeea1a4ddf0cffc6e'>;
+  StorageHashBase<'4a7575f4caf004fd547ab014c7ad6a8960b98f4eebf6c9d41096d4a15c9212b5'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ba6bb311be8dca7725c834a25f71e14a4733cc879528702fe2eb89d7bce75011'>;
+  ExecutionHashBase<'322c99f0d83f2c211d59342612504eab6abe32e3b639cd9e2ad0b2db9cfd3db5'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -273,6 +273,12 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly DeploymentHistory: {
+        readonly env: {
+          readonly output: 'development' | 'staging' | 'production';
+          readonly input: 'development' | 'staging' | 'production';
+        };
+      };
       readonly PromptDeployment: {
         readonly env: {
           readonly output: 'development' | 'staging' | 'production';
@@ -301,6 +307,12 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly DeploymentHistory: {
+      readonly env: {
+        readonly output: 'development' | 'staging' | 'production';
+        readonly input: 'development' | 'staging' | 'production';
+      };
+    };
     readonly PromptDeployment: {
       readonly env: {
         readonly output: 'development' | 'staging' | 'production';
@@ -351,6 +363,20 @@ export namespace Models {
     actor: public_User | null;
     readonly [RelationKeys]?: 'actor';
   };
+  export type public_DeploymentHistory = {
+    action: FieldOutputTypes['public']['DeploymentHistory']['action'];
+    actorEmail: FieldOutputTypes['public']['DeploymentHistory']['actorEmail'];
+    createdAt: FieldOutputTypes['public']['DeploymentHistory']['createdAt'];
+    env: FieldOutputTypes['public']['DeploymentHistory']['env'];
+    id: FieldOutputTypes['public']['DeploymentHistory']['id'];
+    message: FieldOutputTypes['public']['DeploymentHistory']['message'];
+    previousVersion: FieldOutputTypes['public']['DeploymentHistory']['previousVersion'];
+    promptId: FieldOutputTypes['public']['DeploymentHistory']['promptId'];
+    seq: FieldOutputTypes['public']['DeploymentHistory']['seq'];
+    version: FieldOutputTypes['public']['DeploymentHistory']['version'];
+    prompt: public_Prompt;
+    readonly [RelationKeys]?: 'prompt';
+  };
   export type public_Prompt = {
     createdAt: FieldOutputTypes['public']['Prompt']['createdAt'];
     description: FieldOutputTypes['public']['Prompt']['description'];
@@ -359,8 +385,9 @@ export namespace Models {
     name: FieldOutputTypes['public']['Prompt']['name'];
     updatedAt: FieldOutputTypes['public']['Prompt']['updatedAt'];
     deployments: public_PromptDeployment[];
+    history: public_DeploymentHistory[];
     versions: public_PromptVersion[];
-    readonly [RelationKeys]?: 'deployments' | 'versions';
+    readonly [RelationKeys]?: 'deployments' | 'history' | 'versions';
   };
   export type public_PromptDeployment = {
     createdAt: FieldOutputTypes['public']['PromptDeployment']['createdAt'];
@@ -384,6 +411,16 @@ export namespace Models {
     deployments: public_PromptDeployment[];
     prompt: public_Prompt;
     readonly [RelationKeys]?: 'author' | 'deployments' | 'prompt';
+  };
+  export type public_RateWindow = {
+    bucket: FieldOutputTypes['public']['RateWindow']['bucket'];
+    count: FieldOutputTypes['public']['RateWindow']['count'];
+    expiresAt: FieldOutputTypes['public']['RateWindow']['expiresAt'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_RegistryLock = {
+    id: FieldOutputTypes['public']['RegistryLock']['id'];
+    readonly [RelationKeys]?: never;
   };
   export type public_Session = {
     createdAt: FieldOutputTypes['public']['Session']['createdAt'];
@@ -413,9 +450,12 @@ export declare const models: {
   public: {
     ApiKey: Models.public_ApiKey;
     AuditEvent: Models.public_AuditEvent;
+    DeploymentHistory: Models.public_DeploymentHistory;
     Prompt: Models.public_Prompt;
     PromptDeployment: Models.public_PromptDeployment;
     PromptVersion: Models.public_PromptVersion;
+    RateWindow: Models.public_RateWindow;
+    RegistryLock: Models.public_RegistryLock;
     Session: Models.public_Session;
     User: Models.public_User;
   };
@@ -594,6 +634,115 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly DeploymentHistory: {
+              columns: {
+                readonly action: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly actorEmail: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly env: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly message: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', ''>;
+                  };
+                  readonly many: false;
+                };
+                readonly previousVersion: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly promptId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly seq: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly version: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'DeploymentHistory_promptId_env_seq_idx_1caa0c36';
+                  readonly prefix: 'DeploymentHistory_promptId_env_seq_idx';
+                  readonly columns: readonly ['promptId', 'env', 'seq'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'DeploymentHistory_promptId_idx_a2f13cad';
+                  readonly prefix: 'DeploymentHistory_promptId_idx';
+                  readonly columns: readonly ['promptId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'DeploymentHistory_promptId_seq_idx_b3f10344';
+                  readonly prefix: 'DeploymentHistory_promptId_seq_idx';
+                  readonly columns: readonly ['promptId', 'seq'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'DeploymentHistory';
+                    readonly columns: readonly ['promptId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Prompt';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -818,6 +967,53 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly RateWindow: {
+              columns: {
+                readonly bucket: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly count: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['bucket'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'RateWindow_expiresAt_idx_6b6b8c10';
+                  readonly prefix: 'RateWindow_expiresAt_idx';
+                  readonly columns: readonly ['expiresAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
+            readonly RegistryLock: {
+              columns: {
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly Session: {
               columns: {
                 readonly createdAt: {
@@ -952,6 +1148,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'AuditEvent';
     };
+    readonly DeploymentHistory: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'DeploymentHistory';
+    };
     readonly Prompt: { readonly namespace: 'public' & NamespaceId; readonly model: 'Prompt' };
     readonly PromptDeployment: {
       readonly namespace: 'public' & NamespaceId;
@@ -960,6 +1160,14 @@ type ContractBase = Omit<
     readonly PromptVersion: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PromptVersion';
+    };
+    readonly RateWindow: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RateWindow';
+    };
+    readonly RegistryLock: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RegistryLock';
     };
     readonly Session: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
@@ -1094,6 +1302,83 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly DeploymentHistory: {
+            readonly fields: {
+              readonly action: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly actorEmail: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly env: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly message: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly previousVersion: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly promptId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly seq: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly version: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly prompt: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Prompt';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['promptId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'DeploymentHistory';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly action: { readonly column: 'action' };
+                readonly actorEmail: { readonly column: 'actorEmail' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly env: { readonly column: 'env' };
+                readonly id: { readonly column: 'id' };
+                readonly message: { readonly column: 'message' };
+                readonly previousVersion: { readonly column: 'previousVersion' };
+                readonly promptId: { readonly column: 'promptId' };
+                readonly seq: { readonly column: 'seq' };
+                readonly version: { readonly column: 'version' };
+              };
+            };
+          };
           readonly Prompt: {
             readonly fields: {
               readonly createdAt: {
@@ -1132,6 +1417,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'PromptDeployment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['promptId'];
+                };
+              };
+              readonly history: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DeploymentHistory';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -1308,6 +1604,49 @@ type ContractBase = Omit<
                 readonly promptId: { readonly column: 'promptId' };
                 readonly version: { readonly column: 'version' };
               };
+            };
+          };
+          readonly RateWindow: {
+            readonly fields: {
+              readonly bucket: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly count: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'RateWindow';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly bucket: { readonly column: 'bucket' };
+                readonly count: { readonly column: 'count' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+              };
+            };
+          };
+          readonly RegistryLock: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'RegistryLock';
+              readonly namespaceId: 'public';
+              readonly fields: { readonly id: { readonly column: 'id' } };
             };
           };
           readonly Session: {
@@ -1527,6 +1866,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'AuditEvent';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'DeploymentHistory';
             readonly field: 'id';
             readonly namespace: 'public';
           };

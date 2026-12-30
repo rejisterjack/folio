@@ -1,0 +1,603 @@
+[
+  {
+    "id": "F01",
+    "title": "Separate build and migration and update the lockfile",
+    "phase": "Phase 1 — Foundations",
+    "app": "Workspace",
+    "type": "infra",
+    "files": [
+      "package.json",
+      "package-lock.json",
+      "tsconfig.json",
+      "tsconfig.tests.json",
+      ".gitignore"
+    ],
+    "depends_on": [],
+    "acceptance_criteria": [
+      "Clean installation reproduces the contract and both audits report zero known findings.",
+      "npm ci && npm run lint && npm run typecheck && npm run build && npm audit && npm audit --omit=dev"
+    ],
+    "estimate": "M",
+    "source_feature": "Build and dependency hygiene"
+  },
+  {
+    "id": "F02",
+    "title": "Migrate recorded history and add shared write guards",
+    "phase": "Phase 1 — Foundations",
+    "app": "Database",
+    "type": "infra",
+    "files": [
+      "src/prisma/contract.prisma",
+      "src/prisma/contract.json",
+      "src/prisma/contract.d.ts",
+      "migrations/app/20261230T0446_deployment_history_and_write_guards/migration.ts",
+      "migrations/app/20261230T0446_deployment_history_and_write_guards/migration.json",
+      "migrations/app/20261230T0446_deployment_history_and_write_guards/ops.json",
+      "migrations/snapshots/4a7575f4caf004fd547ab014c7ad6a8960b98f4eebf6c9d41096d4a15c9212b5/contract.json",
+      "migrations/snapshots/4a7575f4caf004fd547ab014c7ad6a8960b98f4eebf6c9d41096d4a15c9212b5/contract.d.ts"
+    ],
+    "depends_on": [
+      "F01"
+    ],
+    "acceptance_criteria": [
+      "Fresh and upgraded databases match the contract. Replay preserves history without guessing missing predecessors.",
+      "npm run db:migrate && npx prisma db verify --strict && npm run test:recovery"
+    ],
+    "estimate": "L",
+    "source_feature": "Recoverable deployment history and write locks"
+  },
+  {
+    "id": "F03",
+    "title": "Share caller transactions and paginate audit events",
+    "phase": "Phase 1 — Foundations",
+    "app": "API",
+    "type": "fix",
+    "files": [
+      "src/lib/audit.ts",
+      "src/app/api/audit/route.ts"
+    ],
+    "depends_on": [
+      "F02"
+    ],
+    "acceptance_criteria": [
+      "Offset one matches the second event. Negative offsets fail. Failed audit writes undo related mutations.",
+      "npm run test:integration"
+    ],
+    "estimate": "M",
+    "source_feature": "Atomic audit writes and paging"
+  },
+  {
+    "id": "F04",
+    "title": "Split liveness and readiness and attach request IDs",
+    "phase": "Phase 1 — Foundations",
+    "app": "API",
+    "type": "infra",
+    "files": [
+      "src/app/api/live/route.ts",
+      "src/app/api/health/route.ts",
+      "src/lib/http.ts",
+      "src/lib/secrets.ts",
+      ".env.example",
+      "next.config.ts"
+    ],
+    "depends_on": [
+      "F02"
+    ],
+    "acceptance_criteria": [
+      "Missing tables yield 503 while liveness stays 200. The sample secret fails and handled errors expose a request ID.",
+      "npm test && npm run test:recovery"
+    ],
+    "estimate": "M",
+    "source_feature": "Service health and redacted diagnostics"
+  },
+  {
+    "id": "F05",
+    "title": "Enforce write origin, media type, size and rate limits",
+    "phase": "Phase 2 — Identity and administration",
+    "app": "API",
+    "type": "fix",
+    "files": [
+      "src/lib/auth-limits.ts",
+      "src/lib/actors.ts",
+      "src/lib/http.ts",
+      "src/lib/validate.ts",
+      "src/lib/identity.test.ts"
+    ],
+    "depends_on": [
+      "F02",
+      "F04"
+    ],
+    "acceptance_criteria": [
+      "Tests cover invalid UTF-8, 413, 415, 403, 429 with retry guidance and recovery after expiry.",
+      "npm test && npm run test:integration"
+    ],
+    "estimate": "M",
+    "source_feature": "Write validation and abuse controls"
+  },
+  {
+    "id": "F06",
+    "title": "Serialize setup and protect login, session and logout",
+    "phase": "Phase 2 — Identity and administration",
+    "app": "API",
+    "type": "fix",
+    "files": [
+      "src/lib/admin.ts",
+      "src/lib/auth.ts",
+      "src/lib/cookies.ts",
+      "src/app/api/auth/setup/route.ts",
+      "src/app/api/auth/login/route.ts",
+      "src/app/api/auth/logout/route.ts"
+    ],
+    "depends_on": [
+      "F03",
+      "F05"
+    ],
+    "acceptance_criteria": [
+      "Two simultaneous setups produce one 201 and one 409. Logged-out and expired cookies fail.",
+      "npm run test:integration"
+    ],
+    "estimate": "L",
+    "source_feature": "First owner and session lifecycle"
+  },
+  {
+    "id": "F07",
+    "title": "Recheck administrator authority under lock",
+    "phase": "Phase 2 — Identity and administration",
+    "app": "API",
+    "type": "fix",
+    "files": [
+      "src/lib/admin.ts",
+      "src/lib/team.ts",
+      "src/app/api/users/route.ts"
+    ],
+    "depends_on": [
+      "F06"
+    ],
+    "acceptance_criteria": [
+      "Members cannot mutate users. Two admins attempting mutual removal leave one owner and one effective removal.",
+      "npm run test:integration"
+    ],
+    "estimate": "M",
+    "source_feature": "Team roles and last-admin safety"
+  },
+  {
+    "id": "F08",
+    "title": "Issue and revoke keys transactionally",
+    "phase": "Phase 2 — Identity and administration",
+    "app": "API",
+    "type": "fix",
+    "files": [
+      "src/lib/api-keys.ts",
+      "src/app/api/api-keys/route.ts",
+      "src/lib/actors.ts"
+    ],
+    "depends_on": [
+      "F06",
+      "F07"
+    ],
+    "acceptance_criteria": [
+      "List responses and audit omit secrets. Repeated revocation is safe and future uncached reads fail with 401.",
+      "npm run test:integration"
+    ],
+    "estimate": "M",
+    "source_feature": "API key lifecycle"
+  },
+  {
+    "id": "F09",
+    "title": "Use environment history for default and explicit rollback",
+    "phase": "Phase 3 — Registry and runtime",
+    "app": "API",
+    "type": "fix",
+    "files": [
+      "src/lib/prompts.ts",
+      "src/app/api/prompts/[key]/rollback/route.ts"
+    ],
+    "depends_on": [
+      "F02",
+      "F03",
+      "F05"
+    ],
+    "acceptance_criteria": [
+      "v3 rolls back to v1 with staging unchanged. Missing history fails safely and explicit targets work.",
+      "npm run test:integration && npm run test:recovery"
+    ],
+    "estimate": "L",
+    "source_feature": "Rollback to a real deployment"
+  },
+  {
+    "id": "F10",
+    "title": "Serialize version creation and expose a single revision",
+    "phase": "Phase 3 — Registry and runtime",
+    "app": "API",
+    "type": "feature",
+    "files": [
+      "src/lib/prompts.ts",
+      "src/lib/validate.ts",
+      "src/app/api/prompts/[key]/versions/route.ts",
+      "src/app/api/prompts/[key]/versions/[version]/route.ts"
+    ],
+    "depends_on": [
+      "F03",
+      "F05"
+    ],
+    "acceptance_criteria": [
+      "Duplicate keys and stale saves return 409, concurrent appends stay sequential and missing messages fail.",
+      "npm run test:integration"
+    ],
+    "estimate": "L",
+    "source_feature": "Named prompts and immutable revisions"
+  },
+  {
+    "id": "F11",
+    "title": "Commit deployment pointer, sequence and audit together",
+    "phase": "Phase 3 — Registry and runtime",
+    "app": "API",
+    "type": "feature",
+    "files": [
+      "src/lib/prompts.ts",
+      "src/app/api/prompts/[key]/deployments/route.ts"
+    ],
+    "depends_on": [
+      "F09",
+      "F10"
+    ],
+    "acceptance_criteria": [
+      "Three independent environments work. An intervening round trip conflicts. A forced audit failure leaves the prior state intact.",
+      "npm run test:integration"
+    ],
+    "estimate": "L",
+    "source_feature": "Independent promotion and conflict protection"
+  },
+  {
+    "id": "F12",
+    "title": "Bound comparison work and support pages",
+    "phase": "Phase 3 — Registry and runtime",
+    "app": "API",
+    "type": "feature",
+    "files": [
+      "src/lib/diff.ts",
+      "src/lib/diff.test.ts",
+      "src/app/api/prompts/[key]/diff/route.ts"
+    ],
+    "depends_on": [
+      "F10"
+    ],
+    "acceptance_criteria": [
+      "Tests reconstruct originals, handle long and repeated lines, and preserve exact text through the fallback.",
+      "npm test && npm run test:integration"
+    ],
+    "estimate": "M",
+    "source_feature": "Side-by-side comparison engine"
+  },
+  {
+    "id": "F13",
+    "title": "Test real HTTP writes and uncached runtime reads",
+    "phase": "Phase 3 — Registry and runtime",
+    "app": "API",
+    "type": "test",
+    "files": [
+      "tests/registry.mjs",
+      "tests/identity.mjs"
+    ],
+    "depends_on": [
+      "F08",
+      "F11",
+      "F12"
+    ],
+    "acceptance_criteria": [
+      "Missing deployments yield 404. Correct content is served after promotion and rollback. Revoked credentials yield 401.",
+      "npm run test:integration"
+    ],
+    "estimate": "M",
+    "source_feature": "Bearer runtime and registry consistency"
+  },
+  {
+    "id": "F14",
+    "title": "Refresh identity and protect administrative controls",
+    "phase": "Phase 4 — Dashboard",
+    "app": "Dashboard",
+    "type": "feature",
+    "files": [
+      "src/components/auth-page.tsx",
+      "src/components/auth-forms.tsx",
+      "src/components/client-api.ts",
+      "src/components/settings-forms.tsx",
+      "src/app/login/page.tsx",
+      "src/app/setup/page.tsx",
+      "src/app/(app)/settings/keys/page.tsx",
+      "src/app/(app)/settings/team/page.tsx"
+    ],
+    "depends_on": [
+      "F06",
+      "F07",
+      "F08"
+    ],
+    "acceptance_criteria": [
+      "New admin can add a member, issue a key once and revoke it. Member sign-in hides key creation.",
+      "npm run test:e2e"
+    ],
+    "estimate": "M",
+    "source_feature": "Login, keys and team screens"
+  },
+  {
+    "id": "F15",
+    "title": "Preserve drafts and show actual deployment targets",
+    "phase": "Phase 4 — Dashboard",
+    "app": "Dashboard",
+    "type": "feature",
+    "files": [
+      "src/app/(app)/prompts/page.tsx",
+      "src/app/(app)/prompts/new/page.tsx",
+      "src/app/(app)/prompts/[key]/page.tsx",
+      "src/components/prompt-detail.tsx",
+      "src/components/prompt-forms.tsx",
+      "src/components/version-history.tsx",
+      "src/components/deploy-controls.tsx"
+    ],
+    "depends_on": [
+      "F10",
+      "F11",
+      "F14"
+    ],
+    "acceptance_criteria": [
+      "Browser opens the new key, retains a conflicting draft, rebases and saves without changing production. One click returns v3 to v1.",
+      "npm run test:e2e"
+    ],
+    "estimate": "L",
+    "source_feature": "Reviewable drafts and one-click recovery"
+  },
+  {
+    "id": "F16",
+    "title": "Render paged comparisons and attributed changes",
+    "phase": "Phase 4 — Dashboard",
+    "app": "Dashboard",
+    "type": "feature",
+    "files": [
+      "src/components/comparison.tsx",
+      "src/components/diff-view.tsx",
+      "src/components/events.tsx",
+      "src/app/(app)/audit/page.tsx"
+    ],
+    "depends_on": [
+      "F03",
+      "F12",
+      "F15"
+    ],
+    "acceptance_criteria": [
+      "Retry recovers an interrupted diff. The filtered rollback shows the actor, timestamp and v3 to v1.",
+      "npm run test:e2e"
+    ],
+    "estimate": "M",
+    "source_feature": "Diff viewer and searchable audit"
+  },
+  {
+    "id": "F17",
+    "title": "Add a self-contained rollback example and responsive shell",
+    "phase": "Phase 4 — Dashboard",
+    "app": "Dashboard",
+    "type": "feature",
+    "files": [
+      "src/app/page.tsx",
+      "src/app/layout.tsx",
+      "src/app/(app)/layout.tsx",
+      "src/app/globals.css",
+      "src/app/error.tsx",
+      "src/app/not-found.tsx",
+      "src/components/rollback-demo.tsx",
+      "src/components/ui.tsx",
+      "src/components/shell.tsx",
+      "src/components/workspace-nav.tsx"
+    ],
+    "depends_on": [
+      "F14",
+      "F16"
+    ],
+    "acceptance_criteria": [
+      "Home example toggles independently. Nine routes pass serious and critical axe checks at two widths.",
+      "npm run test:e2e && npm run test:accessibility"
+    ],
+    "estimate": "M",
+    "source_feature": "Homepage walkthrough and accessible navigation"
+  },
+  {
+    "id": "F18",
+    "title": "Validate responses, bound caching and provide invalidation",
+    "phase": "Phase 5 — SDK",
+    "app": "SDK",
+    "type": "feature",
+    "files": [
+      "packages/sdk/src/index.ts",
+      "packages/sdk/src/index.test.ts",
+      "packages/sdk/package.json",
+      "package-lock.json"
+    ],
+    "depends_on": [
+      "F11"
+    ],
+    "acceptance_criteria": [
+      "Unit tests cover expiry, disabled cache, eviction, invalidation, timeout, invalid responses and revocation.",
+      "npm run sdk:build && npm test"
+    ],
+    "estimate": "L",
+    "source_feature": "Typed runtime fetch and bounded cache"
+  },
+  {
+    "id": "F19",
+    "title": "Compile and execute a clean tarball consumer",
+    "phase": "Phase 5 — SDK",
+    "app": "SDK",
+    "type": "test",
+    "files": [
+      "tests/registry.mjs",
+      "packages/sdk/README.md"
+    ],
+    "depends_on": [
+      "F13",
+      "F18"
+    ],
+    "acceptance_criteria": [
+      "Installed client reads the expected versions, invalidates cached content and handles revocation.",
+      "npm run test:integration"
+    ],
+    "estimate": "M",
+    "source_feature": "Installable server consumer"
+  },
+  {
+    "id": "F20",
+    "title": "Exercise fresh, upgraded and restored PostgreSQL databases",
+    "phase": "Final phase — Release and operations",
+    "app": "QA",
+    "type": "test",
+    "files": [
+      "tests/verify.mjs",
+      "tests/upgrade.sql",
+      "package.json"
+    ],
+    "depends_on": [
+      "F04",
+      "F13",
+      "F19"
+    ],
+    "acceptance_criteria": [
+      "Strict verification passes after restore, both pointers survive restart and the negative readiness case is detected.",
+      "npm run test:integration && npm run test:recovery"
+    ],
+    "estimate": "L",
+    "source_feature": "Production-server harness and backup recovery"
+  },
+  {
+    "id": "F21",
+    "title": "Test the complete dashboard against real HTTP and PostgreSQL",
+    "phase": "Final phase — Release and operations",
+    "app": "QA",
+    "type": "test",
+    "files": [
+      "playwright.config.ts",
+      "tests/browser/e2e.spec.ts",
+      "tests/browser/accessibility.spec.ts",
+      "tsconfig.tests.json"
+    ],
+    "depends_on": [
+      "F17",
+      "F20"
+    ],
+    "acceptance_criteria": [
+      "Both suites pass independently and in the combined run with retries disabled.",
+      "npm run test:release && npm run test:e2e && npm run test:accessibility"
+    ],
+    "estimate": "L",
+    "source_feature": "Browser and accessibility regression suite"
+  },
+  {
+    "id": "F22",
+    "title": "Gate SDK publication on the tested main SHA",
+    "phase": "Final phase — Release and operations",
+    "app": "CI",
+    "type": "infra",
+    "files": [
+      "scripts/check-deploy.mjs",
+      "scripts/check-release.mjs",
+      "tests/release.test.mjs",
+      ".github/workflows/ci.yml",
+      ".github/workflows/publish-sdk.yml",
+      "vercel.json"
+    ],
+    "depends_on": [
+      "F21"
+    ],
+    "acceptance_criteria": [
+      "Workflow lint passes. Policy tests reject off-branch and mismatched releases. No publication occurs locally.",
+      "npm test && node scripts/check-release.mjs && actionlint"
+    ],
+    "estimate": "M",
+    "source_feature": "Main-only CI and SDK promotion"
+  },
+  {
+    "id": "F23",
+    "title": "Document setup, API, caching, backup and promotion",
+    "phase": "Final phase — Release and operations",
+    "app": "Docs",
+    "type": "chore",
+    "files": [
+      "README.md",
+      "docs/API.md",
+      "docs/OPERATIONS.md",
+      "packages/sdk/README.md"
+    ],
+    "depends_on": [
+      "F22"
+    ],
+    "acceptance_criteria": [
+      "Check links and match the runbook to the clean install, schema, package and browser checks.",
+      "npm run db:migrate && npx prisma db verify --strict && npm run test:release"
+    ],
+    "estimate": "M",
+    "source_feature": "Reproducible installation and operator guidance"
+  },
+  {
+    "id": "F24",
+    "title": "Restore hosting and verify an approved main deployment",
+    "phase": "Final phase — Release and operations",
+    "app": "Hosting",
+    "type": "infra",
+    "files": [
+      "vercel.json",
+      "docs/OPERATIONS.md",
+      "docs/status/RELEASE_VERIFICATION.md"
+    ],
+    "depends_on": [
+      "F23"
+    ],
+    "acceptance_criteria": [
+      "Public probes and homepage return 200. Protected dashboard requires authentication. Perform the smoke flow in a dedicated registry.",
+      "curl -fsS \"$FOLIO_URL/api/health\" && curl -fsS \"$FOLIO_URL/api/live\""
+    ],
+    "estimate": "M",
+    "source_feature": "Reference registry availability"
+  },
+  {
+    "id": "F25",
+    "title": "Time an authorized fresh provider installation",
+    "phase": "Final phase — Release and operations",
+    "app": "Hosting",
+    "type": "test",
+    "files": [
+      "README.md",
+      "docs/OPERATIONS.md",
+      "docs/status/RELEASE_VERIFICATION.md"
+    ],
+    "depends_on": [
+      "F23"
+    ],
+    "acceptance_criteria": [
+      "A usable registry is ready in under five minutes and passes the documented smoke flow.",
+      "curl -fsS \"$FOLIO_URL/api/health\""
+    ],
+    "estimate": "M",
+    "source_feature": "Timed Vercel and Neon onboarding"
+  },
+  {
+    "id": "F26",
+    "title": "Promote the verified SDK and check the published artifact",
+    "phase": "Final phase — Release and operations",
+    "app": "Release",
+    "type": "chore",
+    "files": [
+      "packages/sdk/package.json",
+      "package-lock.json",
+      ".github/workflows/publish-sdk.yml",
+      "docs/status/RELEASE_VERIFICATION.md"
+    ],
+    "depends_on": [
+      "F22",
+      "F24",
+      "F25"
+    ],
+    "acceptance_criteria": [
+      "Published version, commit and runtime response match the reviewed candidate. Record the deployment and rollback point.",
+      "npm view @rejisterjack/folio@0.2.0 version"
+    ],
+    "estimate": "S",
+    "source_feature": "SDK publication and release sign-off"
+  }
+]

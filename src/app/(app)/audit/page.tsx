@@ -1,61 +1,77 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { io } from "next/cache";
+import { redirect } from "next/navigation";
 import { listAudit } from "@/lib/audit";
+import { currentUser } from "@/lib/current-user";
+import { Events } from "@/components/events";
+import { Loading } from "@/components/ui";
 
 export const metadata = { title: "Audit" };
-
-export default function AuditPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ prompt?: string }>;
-}) {
+type Props = { searchParams: Promise<{ prompt?: string | string[]; page?: string | string[] }> };
+export default function AuditPage({ searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted">Loading audit…</p>}>
+    <Suspense fallback={<Loading>Loading audit…</Loading>}>
       <AuditList searchParams={searchParams} />
     </Suspense>
   );
 }
-
-async function AuditList({ searchParams }: { searchParams: Promise<{ prompt?: string }> }) {
+async function AuditList({ searchParams }: Props) {
   await io();
-  const { prompt } = await searchParams;
-  const events = await listAudit(prompt?.trim() || undefined);
+  if (!(await currentUser())) redirect("/login");
+  const params = await searchParams;
+  const raw = typeof params.prompt === "string" ? params.prompt.trim() : "";
+  const rawPage = typeof params.page === "string" ? Number(params.page) : 1;
+  const page = Number.isSafeInteger(rawPage) && rawPage >= 1 && rawPage <= 1000000 ? rawPage : 1;
+  const valid = !raw || /^[a-z][a-z0-9-]{0,63}$/.test(raw);
+  const limit = 50;
+  const events = valid ? await listAudit(raw || undefined, limit + 1, (page - 1) * limit) : [];
+  const href = (n: number) =>
+    "/audit?" + new URLSearchParams({ page: String(n), ...(raw ? { prompt: raw } : {}) });
   return (
-    <div>
-      <h1 className="text-2xl font-semibold">Audit</h1>
-      <form className="mt-6 flex gap-3">
-        <input
-          name="prompt"
-          defaultValue={prompt ?? ""}
-          placeholder="Filter by prompt key"
-          className="h-11 rounded-md border border-line bg-card px-3 font-mono text-sm"
-        />
-        <button type="submit" className="h-11 rounded-md border border-line px-4 text-sm font-medium">
-          Filter
-        </button>
-      </form>
-      <ul className="mt-6 divide-y divide-line border-y border-line text-sm">
-        {events.length === 0 ? (
-          <li className="py-4 text-muted">No changes recorded.</li>
+    <div className="sections">
+      <div>
+        <h1>Audit</h1>
+        <p className="description">Review changes to prompts, deployments and registry access.</p>
+      </div>
+      <section className="panel stack" aria-label="Activity">
+        <form className="row" key={raw} method="get" action="/audit">
+          <label>
+            Prompt key
+            <input name="prompt" defaultValue={raw} placeholder="All prompts" maxLength={64} />
+          </label>
+          <button type="submit" className="primary align-end">
+            Filter
+          </button>
+          {(raw || page > 1) && (
+            <Link href="/audit" className="button align-end">
+              Clear
+            </Link>
+          )}
+        </form>
+        {valid ? (
+          <Events events={events.slice(0, limit)} />
         ) : (
-          events.map((event) => (
-            <li key={event.id} className="flex flex-wrap items-baseline justify-between gap-3 py-4">
-              <span>
-                {event.promptKey ? (
-                  <span className="font-mono">{event.promptKey}</span>
-                ) : (
-                  <span className="text-muted">system</span>
-                )}
-                <span className="text-muted">
-                  {" "}
-                  {event.action} by {event.actorEmail}
-                </span>
-              </span>
-              <time className="text-muted">{new Date(event.createdAt).toLocaleString()}</time>
-            </li>
-          ))
+          <p className="error" role="alert">
+            Enter a valid prompt key.
+          </p>
         )}
-      </ul>
+        {(page > 1 || events.length > limit) && (
+          <nav aria-label="Activity pages" className="row">
+            {page > 1 && (
+              <Link className="button" href={href(page - 1)}>
+                Newer
+              </Link>
+            )}
+            <span>Page {page}</span>
+            {events.length > limit && (
+              <Link className="button" href={href(page + 1)}>
+                Older
+              </Link>
+            )}
+          </nav>
+        )}
+      </section>
     </div>
   );
 }
