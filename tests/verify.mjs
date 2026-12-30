@@ -203,6 +203,7 @@ try {
   if (all || mode === "integration") {
     const { checkIdentity } = await import("./identity.mjs");
     const { checkRegistry } = await import("./registry.mjs");
+    await withDB((db) => run("node_modules/.bin/tsx", ["--test", "tests/storage.integration.ts"], db.env));
     await withDB((db, pool) => serve(db, (base) => checkIdentity(base, pool)));
     await withDB((db, pool) => serve(db, (base) => serve(db, (peer) => checkRegistry(base, pool, peer))));
   }

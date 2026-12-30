@@ -14,6 +14,18 @@ Two independent Next.js servers shared a temporary database and signing secret. 
 
 The full release suite passed again with recovery, packed consumer 0.2.0, the browser workflow (10.8 seconds) and accessibility (7.4 seconds). No Node tests were skipped. An independent c8 10.1.3 run of `npm test` counted all non-test TypeScript in `src/lib` and `packages/sdk/src`. It measured 40.21% line coverage overall and 100% in the SDK. This only measures unit tests. The production-server integration, recovery and browser suites run separately.
 
+A follow-up run combined the unit command with `npm run test:release` using c8 10.1.3. All 26 unit tests and two additional PostgreSQL tests passed without skips. The HTTP, recovery, packaged consumer, Chromium and accessibility checks passed. The final report measured 91.77% of lines (1,205/1,313) and 82.11% of branches (496/604) across the selected library and SDK files. This counts the TypeScript files visible to c8, including direct database calls. It does not measure browser UI coverage. Running the SDK through multiple loaders changes its mapped coverage relative to the unit-only run.
+
+After the production and SDK builds, run the following with the disposable release database environment from the operations guide and c8 on PATH.
+
+```sh
+c8 --all --include='src/lib/**/*.ts' --include='packages/sdk/src/**/*.ts' \
+  --exclude='**/*.test.ts' --exclude='**/*.d.ts' --reporter=text \
+  sh -c 'npm test && npm run test:release'
+```
+
+The new tests run inside the release harness on a newly allocated database. They check that removing an author invalidates sessions and keys, retains published prompts and historical attribution, and permits an authorized rollback. Sixteen simultaneous reservations for one email produced ten successes and six 429 errors while another identity retained its budget.
+
 The clean `all` run on `6e965fe` also completed 26 Node tests, the installed consumer, recovery and both Chromium suites (12.8 and 10.1 seconds). The benchmark repeated the 10 promotions and 21 reads in 447 ms while other local checks were active. The SDK metadata check, package dry run, actionlint and full npm audit passed with no published artifacts.
 
 ## Local evidence
