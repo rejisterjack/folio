@@ -1,0 +1,50 @@
+name: "Feature request"
+description: "Propose an improvement to a Folio workflow."
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/rejisterjack/folio/issues) first. This form is public.
+        Omit production prompts, workspace data, database URLs, session cookies and API keys. [Report a vulnerability privately](https://github.com/rejisterjack/folio/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Affected area"
+      description: "Which part of Folio is involved?"
+      options:
+        - "Prompt editor"
+        - "Version diff"
+        - "Promotion or rollback"
+        - "SDK"
+        - "Accounts and API keys"
+        - "Other or unsure"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Problem to solve"
+      description: "Who has this problem, and where does the current workflow break down?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Proposed behavior"
+      description: "Describe the smallest useful change. A sample command, input and result or short user story helps."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "How to verify it"
+      description: "Give a sample revision and deployment environment. What should the client read before and after the change?"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Alternatives and compatibility"
+      description: "What workaround have you tried? Could this affect existing installations or stored data?"
