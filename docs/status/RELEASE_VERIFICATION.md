@@ -2,6 +2,20 @@
 
 **Decision — hold public release.** Local development and verification passed on the candidate recorded with this file on `dev`. Reference hosting returned 402. Hosted CI for this candidate, fresh Vercel and Neon setup time, production migration and npm promotion remain unverified. No deployment, publish, remote Git write or live database mutation was performed.
 
+## Repeatable local checks
+
+Run `scripts/verify-release.sh all` from the repository with Bash, Git, Node 24, npm, a local Docker daemon, the `postgres:16` image and the project's Playwright Chromium shell installed. Use `docker pull postgres:16` and `npx playwright install chromium` to provision missing prerequisites. The script checks the committed HEAD in a temporary archive and starts its own loopback database. Local edits and application credentials are excluded. It prints paths to `verify.log` and `result.json`. The JSON records the commit, mode, exit code and timed steps. Failed checks stop the run and retain the diagnostic files. The temporary checkout and container are removed on exit.
+
+Every mode runs a clean install, contract comparison, migration and strict schema verification. `quick` adds lint, types and native tests. `full` adds production and browser checks. `release` adds audit and dry-run SDK packaging and metadata validation. `performance` runs the HTTP identity and registry suite with the two-server benchmark independently. `all` includes the release and performance checks. Use `VERIFY_DB_PORT` to force a free local database port. Test servers use dynamic loopback ports. The audit queries the public npm advisory service. No mode deploys or publishes.
+
+## Concurrent registry verification
+
+Two independent Next.js servers shared a temporary database and signing secret. Concurrent writers raced on the same production revision and on the same draft. Each pair returned one success and one HTTP 409. The uncached installed SDK on the other server observed the winning deployment and rejected a revoked key. The deployment API and detail page now read pointers and history from a single repeatable-read transaction. Ten promotions interleaved with 21 reads took 88 ms locally. Every observed deployment matched the most recent corresponding history entry, including revision and predecessor.
+
+The full release suite passed again with recovery, packed consumer 0.2.0, the browser workflow (10.8 seconds) and accessibility (7.4 seconds). No Node tests were skipped. An independent c8 10.1.3 run of `npm test` counted all non-test TypeScript in `src/lib` and `packages/sdk/src`. It measured 40.21% line coverage overall and 100% in the SDK. This only measures unit tests. The production-server integration, recovery and browser suites run separately.
+
+The clean `all` run on `6e965fe` also completed 26 Node tests, the installed consumer, recovery and both Chromium suites (12.8 and 10.1 seconds). The benchmark repeated the 10 promotions and 21 reads in 447 ms while other local checks were active. The SDK metadata check, package dry run, actionlint and full npm audit passed with no published artifacts.
+
 ## Local evidence
 
 Used Node 24.24.0, npm 11.21.3, Next.js 16.5.3, disposable PostgreSQL 16 on loopback and Playwright Chromium. The local fixture used Docker and a random host port. See [the reproducible procedure](../OPERATIONS.md#repeatable-release-checks). The combined check stopped on any nonzero command and exited 0.
