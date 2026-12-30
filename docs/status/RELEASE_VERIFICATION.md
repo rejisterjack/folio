@@ -65,3 +65,7 @@ The CLI warns about Prisma skills synchronization and npm reports deprecated ESL
 | `npm view @rejisterjack/folio version` | 0.1.0 | Confirm 0.2.0 after an approved release and repeat consumer checks against npm. |
 
 Follow [production approval](../OPERATIONS.md#production-approval) and record release evidence against F24–F26 in [implementation progress](IMPLEMENTATION_PROGRESS.md).
+
+## Latest release evidence
+
+[Production readiness](PRODUCTION_READINESS.md) · [Feature matrix](FEATURE_TEST_MATRIX.md) · [Release checklist](RELEASE_CHECKLIST.md)

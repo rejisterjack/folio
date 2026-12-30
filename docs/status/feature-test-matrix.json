@@ -1,0 +1,540 @@
+[
+  {
+    "id": "folio-001",
+    "feature": "Build and dependency hygiene",
+    "phase": "Phase 1 — Foundations",
+    "source": "docs/status/project-status.json#/0",
+    "source_doc": "Inferred from README.md § CI/CD",
+    "tasks": [
+      "F01"
+    ],
+    "implementation": [
+      "package.json",
+      "package-lock.json",
+      "tsconfig.json",
+      "tsconfig.tests.json",
+      ".gitignore"
+    ],
+    "verification": [
+      "scripts/check-release.mjs",
+      "tests/release.test.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-002",
+    "feature": "Recoverable deployment history and write locks",
+    "phase": "Phase 1 — Foundations",
+    "source": "docs/status/project-status.json#/1",
+    "source_doc": "VISION.md § What it does",
+    "tasks": [
+      "F02"
+    ],
+    "implementation": [
+      "src/prisma/contract.prisma",
+      "src/lib/prompts.ts",
+      "src/prisma/contract.json",
+      "src/prisma/contract.d.ts",
+      "migrations/app/20261230T0446_deployment_history_and_write_guards/migration.ts",
+      "migrations/app/20261230T0446_deployment_history_and_write_guards/migration.json"
+    ],
+    "verification": [
+      "tests/registry.mjs",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-003",
+    "feature": "Atomic audit writes and paging",
+    "phase": "Phase 1 — Foundations",
+    "source": "docs/status/project-status.json#/2",
+    "source_doc": "VISION.md § What it does",
+    "tasks": [
+      "F03"
+    ],
+    "implementation": [
+      "src/lib/audit.ts",
+      "src/app/api/audit/route.ts"
+    ],
+    "verification": [
+      "tests/registry.mjs",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-004",
+    "feature": "Service health and redacted diagnostics",
+    "phase": "Phase 1 — Foundations",
+    "source": "docs/status/project-status.json#/3",
+    "source_doc": "Inferred from README.md § CI/CD",
+    "tasks": [
+      "F04"
+    ],
+    "implementation": [
+      "src/app/api/health/route.ts",
+      "src/lib/http.ts",
+      "src/app/api/live/route.ts",
+      "src/lib/secrets.ts",
+      ".env.example",
+      "next.config.ts"
+    ],
+    "verification": [
+      "tests/registry.mjs",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-005",
+    "feature": "Write validation and abuse controls",
+    "phase": "Phase 2 — Identity and administration",
+    "source": "docs/status/project-status.json#/4",
+    "source_doc": "Inferred from README.md § Status",
+    "tasks": [
+      "F05"
+    ],
+    "implementation": [
+      "src/lib/http.ts",
+      "src/lib/actors.ts",
+      "src/lib/auth-limits.ts",
+      "src/lib/validate.ts"
+    ],
+    "verification": [
+      "tests/identity.mjs",
+      "src/lib/identity.test.ts"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-006",
+    "feature": "First owner and session lifecycle",
+    "phase": "Phase 2 — Identity and administration",
+    "source": "docs/status/project-status.json#/5",
+    "source_doc": "README.md § Deploy",
+    "tasks": [
+      "F06"
+    ],
+    "implementation": [
+      "src/lib/auth.ts",
+      "src/lib/cookies.ts",
+      "src/lib/admin.ts",
+      "src/app/api/auth/setup/route.ts",
+      "src/app/api/auth/login/route.ts",
+      "src/app/api/auth/logout/route.ts"
+    ],
+    "verification": [
+      "tests/identity.mjs",
+      "src/lib/identity.test.ts"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-007",
+    "feature": "Team roles and last-admin safety",
+    "phase": "Phase 2 — Identity and administration",
+    "source": "docs/status/project-status.json#/6",
+    "source_doc": "README.md § Status",
+    "tasks": [
+      "F07"
+    ],
+    "implementation": [
+      "src/lib/team.ts",
+      "src/lib/admin.ts",
+      "src/app/api/users/route.ts"
+    ],
+    "verification": [
+      "tests/identity.mjs",
+      "src/lib/identity.test.ts"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-008",
+    "feature": "API key lifecycle",
+    "phase": "Phase 2 — Identity and administration",
+    "source": "docs/status/project-status.json#/7",
+    "source_doc": "README.md § Status",
+    "tasks": [
+      "F08"
+    ],
+    "implementation": [
+      "src/lib/api-keys.ts",
+      "src/app/api/api-keys/route.ts",
+      "src/lib/actors.ts"
+    ],
+    "verification": [
+      "tests/identity.mjs",
+      "src/lib/identity.test.ts"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-009",
+    "feature": "Rollback to a real deployment",
+    "phase": "Phase 3 — Registry and runtime",
+    "source": "docs/status/project-status.json#/8",
+    "source_doc": "VISION.md § What it does",
+    "tasks": [
+      "F09"
+    ],
+    "implementation": [
+      "src/lib/prompts.ts",
+      "src/app/api/prompts/[key]/rollback/route.ts"
+    ],
+    "verification": [
+      "tests/registry.mjs",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-010",
+    "feature": "Named prompts and immutable revisions",
+    "phase": "Phase 3 — Registry and runtime",
+    "source": "docs/status/project-status.json#/9",
+    "source_doc": "VISION.md § What it does",
+    "tasks": [
+      "F10"
+    ],
+    "implementation": [
+      "src/lib/prompts.ts",
+      "src/lib/validate.ts",
+      "src/app/api/prompts/[key]/versions/route.ts",
+      "src/app/api/prompts/[key]/versions/[version]/route.ts"
+    ],
+    "verification": [
+      "tests/registry.mjs",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-011",
+    "feature": "Independent promotion and conflict protection",
+    "phase": "Phase 3 — Registry and runtime",
+    "source": "docs/status/project-status.json#/10",
+    "source_doc": "VISION.md § What it does",
+    "tasks": [
+      "F11"
+    ],
+    "implementation": [
+      "src/lib/prompts.ts",
+      "src/app/api/prompts/[key]/deployments/route.ts"
+    ],
+    "verification": [
+      "tests/registry.mjs",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-012",
+    "feature": "Side-by-side comparison engine",
+    "phase": "Phase 3 — Registry and runtime",
+    "source": "docs/status/project-status.json#/11",
+    "source_doc": "VISION.md § What it does",
+    "tasks": [
+      "F12"
+    ],
+    "implementation": [
+      "src/lib/diff.ts",
+      "src/components/diff-view.tsx",
+      "src/app/api/prompts/[key]/diff/route.ts"
+    ],
+    "verification": [
+      "src/lib/diff.test.ts",
+      "tests/registry.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-013",
+    "feature": "Bearer runtime and registry consistency",
+    "phase": "Phase 3 — Registry and runtime",
+    "source": "docs/status/project-status.json#/12",
+    "source_doc": "VISION.md § What done looks like",
+    "tasks": [
+      "F13"
+    ],
+    "implementation": [
+      "src/app/api/v1/prompts/[key]/route.ts",
+      "src/lib/prompts.ts"
+    ],
+    "verification": [
+      "tests/registry.mjs",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-014",
+    "feature": "Login, keys and team screens",
+    "phase": "Phase 4 — Dashboard",
+    "source": "docs/status/project-status.json#/13",
+    "source_doc": "README.md § Status",
+    "tasks": [
+      "F14"
+    ],
+    "implementation": [
+      "src/components/auth-forms.tsx",
+      "src/components/settings-forms.tsx",
+      "src/components/auth-page.tsx",
+      "src/components/client-api.ts",
+      "src/app/login/page.tsx",
+      "src/app/setup/page.tsx"
+    ],
+    "verification": [
+      "tests/browser/e2e.spec.ts",
+      "tests/browser/accessibility.spec.ts"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-015",
+    "feature": "Reviewable drafts and one-click recovery",
+    "phase": "Phase 4 — Dashboard",
+    "source": "docs/status/project-status.json#/14",
+    "source_doc": "VISION.md § What done looks like",
+    "tasks": [
+      "F15"
+    ],
+    "implementation": [
+      "src/components/prompt-forms.tsx",
+      "src/components/deploy-controls.tsx",
+      "src/app/(app)/prompts/page.tsx",
+      "src/app/(app)/prompts/new/page.tsx",
+      "src/app/(app)/prompts/[key]/page.tsx",
+      "src/components/prompt-detail.tsx"
+    ],
+    "verification": [
+      "tests/browser/e2e.spec.ts",
+      "tests/browser/accessibility.spec.ts"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-016",
+    "feature": "Diff viewer and searchable audit",
+    "phase": "Phase 4 — Dashboard",
+    "source": "docs/status/project-status.json#/15",
+    "source_doc": "VISION.md § What done looks like",
+    "tasks": [
+      "F16"
+    ],
+    "implementation": [
+      "src/components/diff-view.tsx",
+      "src/components/comparison.tsx",
+      "src/components/events.tsx",
+      "src/app/(app)/audit/page.tsx"
+    ],
+    "verification": [
+      "tests/browser/e2e.spec.ts",
+      "tests/browser/accessibility.spec.ts"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-017",
+    "feature": "Homepage walkthrough and accessible navigation",
+    "phase": "Phase 4 — Dashboard",
+    "source": "docs/status/project-status.json#/16",
+    "source_doc": "VISION.md § How I portray it",
+    "tasks": [
+      "F17"
+    ],
+    "implementation": [
+      "src/app/page.tsx",
+      "src/app/globals.css",
+      "src/app/layout.tsx",
+      "src/app/(app)/layout.tsx",
+      "src/app/error.tsx",
+      "src/app/not-found.tsx"
+    ],
+    "verification": [
+      "tests/browser/e2e.spec.ts",
+      "tests/browser/accessibility.spec.ts"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-018",
+    "feature": "Typed runtime fetch and bounded cache",
+    "phase": "Phase 5 — SDK",
+    "source": "docs/status/project-status.json#/17",
+    "source_doc": "README.md § SDK",
+    "tasks": [
+      "F18"
+    ],
+    "implementation": [
+      "packages/sdk/src/index.ts",
+      "packages/sdk/package.json",
+      "package-lock.json"
+    ],
+    "verification": [
+      "packages/sdk/src/index.test.ts",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-019",
+    "feature": "Installable server consumer",
+    "phase": "Phase 5 — SDK",
+    "source": "docs/status/project-status.json#/18",
+    "source_doc": "Inferred from README.md § SDK",
+    "tasks": [
+      "F19"
+    ],
+    "implementation": [
+      "package.json",
+      "packages/sdk/package.json",
+      "packages/sdk/README.md"
+    ],
+    "verification": [
+      "packages/sdk/src/index.test.ts",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-020",
+    "feature": "Production-server harness and backup recovery",
+    "phase": "Final phase — Release and operations",
+    "source": "docs/status/project-status.json#/19",
+    "source_doc": "Inferred from README.md § CI/CD",
+    "tasks": [
+      "F20"
+    ],
+    "implementation": [
+      "package.json",
+      ".github/workflows/ci.yml"
+    ],
+    "verification": [
+      "tests/registry.mjs",
+      "tests/verify.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-021",
+    "feature": "Browser and accessibility regression suite",
+    "phase": "Final phase — Release and operations",
+    "source": "docs/status/project-status.json#/20",
+    "source_doc": "Inferred from README.md § CI/CD",
+    "tasks": [
+      "F21"
+    ],
+    "implementation": [
+      "package.json",
+      ".github/workflows/ci.yml",
+      "playwright.config.ts",
+      "tsconfig.tests.json"
+    ],
+    "verification": [
+      "tests/browser/e2e.spec.ts",
+      "tests/browser/accessibility.spec.ts"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-022",
+    "feature": "Main-only CI and SDK promotion",
+    "phase": "Final phase — Release and operations",
+    "source": "docs/status/project-status.json#/21",
+    "source_doc": "README.md § CI/CD",
+    "tasks": [
+      "F22"
+    ],
+    "implementation": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/publish-sdk.yml",
+      "vercel.json"
+    ],
+    "verification": [
+      "scripts/check-release.mjs",
+      "tests/release.test.mjs"
+    ],
+    "status": "external_required"
+  },
+  {
+    "id": "folio-023",
+    "feature": "Reproducible installation and operator guidance",
+    "phase": "Final phase — Release and operations",
+    "source": "docs/status/project-status.json#/22",
+    "source_doc": "VISION.md § What done looks like",
+    "tasks": [
+      "F23"
+    ],
+    "implementation": [
+      "README.md",
+      "package.json",
+      "docs/API.md",
+      "docs/OPERATIONS.md",
+      "packages/sdk/README.md"
+    ],
+    "verification": [
+      "scripts/check-release.mjs",
+      "tests/release.test.mjs"
+    ],
+    "status": "local_evidence"
+  },
+  {
+    "id": "folio-024",
+    "feature": "Reference registry availability",
+    "phase": "Final phase — Release and operations",
+    "source": "docs/status/project-status.json#/23",
+    "source_doc": "README.md § Deploy",
+    "tasks": [
+      "F24"
+    ],
+    "implementation": [
+      "README.md",
+      "vercel.json",
+      "docs/OPERATIONS.md"
+    ],
+    "verification": [
+      "tests/verify.mjs"
+    ],
+    "status": "external_required"
+  },
+  {
+    "id": "folio-025",
+    "feature": "Timed Vercel and Neon onboarding",
+    "phase": "Final phase — Release and operations",
+    "source": "docs/status/project-status.json#/24",
+    "source_doc": "VISION.md § What done looks like",
+    "tasks": [
+      "F25"
+    ],
+    "implementation": [
+      "README.md",
+      "src/app/page.tsx",
+      "docs/OPERATIONS.md"
+    ],
+    "verification": [
+      "tests/verify.mjs"
+    ],
+    "status": "external_required"
+  },
+  {
+    "id": "folio-026",
+    "feature": "SDK publication and release sign-off",
+    "phase": "Final phase — Release and operations",
+    "source": "docs/status/project-status.json#/25",
+    "source_doc": "README.md § CI/CD",
+    "tasks": [
+      "F26"
+    ],
+    "implementation": [
+      "packages/sdk/package.json",
+      "package-lock.json",
+      ".github/workflows/publish-sdk.yml"
+    ],
+    "verification": [
+      "tests/verify.mjs"
+    ],
+    "status": "external_required"
+  }
+]

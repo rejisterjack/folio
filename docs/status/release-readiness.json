@@ -1,0 +1,135 @@
+{
+  "product": "folio",
+  "commit": "8ef338a4584cb1afc59f77efec6912f290769a42",
+  "branch": "dev",
+  "date": "2026-12-30",
+  "mode": "all",
+  "platform": "macOS arm64",
+  "local_result": "passed",
+  "release_decision": "hold",
+  "public_probes": [
+    {
+      "url": "https://folio.rejisterjack.com/",
+      "utc": "2026-12-30T13:21:58+00:00",
+      "http": 402,
+      "curl_exit": 0,
+      "provider": [
+        "x-vercel-error: DEPLOYMENT_DISABLED"
+      ]
+    }
+  ],
+  "remaining": [
+    "The homepage returned HTTP 402 with DEPLOYMENT_DISABLED. Verify the project restriction with the hosting provider before promotion.",
+    "Time a fresh Vercel and Neon install against the five-minute objective. Verify API key revocation, independent environment pointers and rollback with the published npm SDK.",
+    "Establish the coverage targets for the full product and its critical modules. Complete sustained load, supported-platform and recovery exercises on the release build.",
+    "Confirm CI and deployment provenance at the approved release revision."
+  ],
+  "steps": [
+    {
+      "name": "prerequisites",
+      "seconds": 1,
+      "exit_code": 0
+    },
+    {
+      "name": "database",
+      "seconds": 3,
+      "exit_code": 0
+    },
+    {
+      "name": "install",
+      "seconds": 138,
+      "exit_code": 0
+    },
+    {
+      "name": "contract",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "declarations",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "migrate",
+      "seconds": 11,
+      "exit_code": 0
+    },
+    {
+      "name": "schema",
+      "seconds": 9,
+      "exit_code": 0
+    },
+    {
+      "name": "lint",
+      "seconds": 22,
+      "exit_code": 0
+    },
+    {
+      "name": "types",
+      "seconds": 38,
+      "exit_code": 0
+    },
+    {
+      "name": "tests",
+      "seconds": 2,
+      "exit_code": 0
+    },
+    {
+      "name": "sdk",
+      "seconds": 6,
+      "exit_code": 0
+    },
+    {
+      "name": "build",
+      "seconds": 31,
+      "exit_code": 0
+    },
+    {
+      "name": "release-tests",
+      "seconds": 101,
+      "exit_code": 0
+    },
+    {
+      "name": "audit",
+      "seconds": 2,
+      "exit_code": 0
+    },
+    {
+      "name": "metadata",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "package",
+      "seconds": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "performance",
+      "seconds": 18,
+      "exit_code": 0
+    }
+  ],
+  "step_seconds": 382,
+  "observations": "26 Node unit checks, two PostgreSQL tests, two browser journeys and the registry, recovery, SDK and accessibility suites. The fixture makes 10 promotions and 21 reads across two processes.",
+  "test_counts": {},
+  "coverage_percent": {
+    "lines": 91.77,
+    "branches": 82.11,
+    "scope": "c8 unit and in-process integration with the release harness. Separate server processes are outside this measurement."
+  },
+  "performance_note": "The combined promotion and read sequence took 186 ms in performance mode and 354 ms during the release tests. Process startup and provider provisioning are outside this measurement.",
+  "benchmark_samples_ns": {},
+  "artifact_sha256": {},
+  "features": {
+    "total": 26,
+    "by_review": {
+      "local_evidence": 22,
+      "external_required": 4
+    }
+  },
+  "task_count": 26,
+  "runner_result_sha256": "603d6535f2db14ba009db095f4fc361b1218ea999fd92e997f30a9475217370d",
+  "other_changes_since_run": []
+}

@@ -50,3 +50,7 @@ The first path for each task identifies an implementation or verification entry 
 - F24 remains blocked by disabled hosting. Check hosting access, release SHA and health before rollout.
 - F25 requires a timed fresh installation against Vercel and Neon. Local PostgreSQL does not establish hosted provisioning speed.
 - F26 requires authorized publication and an installation from npm. The locally packed 0.2.0 client passed. npm reported 0.1.0.
+
+## Latest release evidence
+
+[Production readiness](PRODUCTION_READINESS.md) · [Feature matrix](FEATURE_TEST_MATRIX.md) · [Release checklist](RELEASE_CHECKLIST.md)
