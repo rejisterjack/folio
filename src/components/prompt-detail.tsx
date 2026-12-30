@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { getPrompt, getDeployments, listVersionSummaries, listDeploymentHistory } from "@/lib/prompts";
+import { getPrompt, getDeploymentState, listVersionSummaries } from "@/lib/prompts";
 import { listAudit } from "@/lib/audit";
 import { currentUser } from "@/lib/current-user";
 import { HttpError } from "@/lib/http";
@@ -14,11 +14,10 @@ import { Stamp } from "./ui";
 
 async function load(key: string) {
   try {
-    const [prompt, versions, deployments, history, events] = await Promise.all([
+    const [prompt, versions, { deployments, history }, events] = await Promise.all([
       getPrompt(key),
       listVersionSummaries(key),
-      getDeployments(key),
-      listDeploymentHistory(key, 20),
+      getDeploymentState(key, 20),
       listAudit(key, 5),
     ]);
     return { prompt, versions, deployments, history, events };

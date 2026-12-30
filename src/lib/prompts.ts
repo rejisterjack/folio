@@ -181,11 +181,25 @@ export async function createVersion(
   });
 }
 
-export async function getDeployments(key: string): Promise<DeploymentRow[]> {
-  const prompt = await requirePrompt(key);
+// Readers can race a promotion on a different app server. Read the pointers
+// and their history from one snapshot without blocking deployment writers.
+export async function getDeploymentState(key: string, limit = 100) {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      tx.raw.sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`.affectedCount().build(),
+    );
+    const prompt = await tx.orm.public.Prompt.whereUnique({ key }).first();
+    if (!prompt) throw new HttpError(404, "Prompt not found");
+    const deployments = await getDeployments(tx, prompt.id);
+    const history = await listDeploymentHistory(tx, prompt.id, limit);
+    return { deployments, history };
+  });
+}
+
+async function getDeployments(tx: Transaction, promptId: string): Promise<DeploymentRow[]> {
   // The pointer, prior target and optimistic revision must share a DB snapshot.
-  const rows = await db.query(
-    db.raw.sql`
+  const rows = await tx.query(
+    tx.raw.sql`
       SELECT d.id, d.env, d."versionId", v.version, d."createdAt",
              coalesce(h.id, '') AS revision, coalesce(h."previousVersion", 0) AS previous
       FROM "PromptDeployment" d
@@ -194,7 +208,7 @@ export async function getDeployments(key: string): Promise<DeploymentRow[]> {
         SELECT id, version, "previousVersion" FROM "DeploymentHistory"
         WHERE "promptId" = d."promptId" AND env = d.env ORDER BY seq DESC LIMIT 1
       ) h ON h.version = v.version
-      WHERE d."promptId" = ${prompt.id}
+      WHERE d."promptId" = ${promptId}
       ORDER BY d.env
     `
       .returnsRow({
@@ -216,9 +230,12 @@ export async function getDeployments(key: string): Promise<DeploymentRow[]> {
   }));
 }
 
-export async function listDeploymentHistory(key: string, limit = 100): Promise<DeploymentHistoryRow[]> {
-  const prompt = await requirePrompt(key);
-  const rows = await db.orm.public.DeploymentHistory.where({ promptId: prompt.id })
+async function listDeploymentHistory(
+  tx: Transaction,
+  promptId: string,
+  limit: number,
+): Promise<DeploymentHistoryRow[]> {
+  const rows = await tx.orm.public.DeploymentHistory.where({ promptId })
     .orderBy((h) => h.seq.desc())
     .limit(limit)
     .select("id", "env", "version", "previousVersion", "actorEmail", "action", "message", "createdAt")

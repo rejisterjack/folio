@@ -44,14 +44,14 @@ async function packedClient() {
   }
 }
 
-export async function checkRegistry(base, pool) {
+export async function checkRegistry(base, pool, peer) {
   const makeClient = await packedClient();
   const email = "author@example.test";
   let cookie = "";
-  async function send(path, data, expected = 200, method = data ? "POST" : "GET") {
-    const r = await fetch(base + "/api/" + path, {
+  async function send(path, data, expected = 200, method = data ? "POST" : "GET", origin = base) {
+    const r = await fetch(origin + "/api/" + path, {
       method,
-      headers: { cookie, origin: base, "content-type": "application/json" },
+      headers: { cookie, origin, "content-type": "application/json" },
       body: JSON.stringify(data),
       signal: AbortSignal.timeout(10000),
     });
@@ -66,19 +66,23 @@ export async function checkRegistry(base, pool) {
   }
   await send("auth/setup", { name: "Author", email, password: randomUUID() }, 201);
   const { key } = await send("api-keys", { name: "agent" }, 201);
-  const fresh = makeClient(base, key.secret, 0),
+  const fresh = makeClient(peer, key.secret, 0),
     cached = makeClient(base, key.secret);
   await send("prompts", { key: "summary", name: "Summary" }, 201);
   await send("prompts", { key: "summary", name: "Duplicated" }, 409);
   const path = "prompts/summary/";
-  const publish = (version, env = "production", options = {}, expected = 201) =>
-    send(path + "deployments", { env, version, ...options }, expected);
+  const publish = (version, env = "production", options = {}, expected = 201, origin = base) =>
+    send(path + "deployments", { env, version, ...options }, expected, "POST", origin);
   await assert.rejects(fresh.get("summary"), /404/);
   await send(path + "versions", { content: "missing message" }, 400);
   for (const i of [1, 2, 3]) {
     const { version } = await send(
       path + "versions",
-      { content: "Summary\nStyle " + i, message: "revision " + i, expectedVersion: i - 1 },
+      {
+        content: "Summary\nStyle " + i,
+        message: "revision " + i,
+        expectedVersion: i - 1,
+      },
       201,
     );
     assert.equal(version.version, i);
@@ -114,12 +118,37 @@ export async function checkRegistry(base, pool) {
   assert.equal(history[0].previousVersion, 3);
   await send(path + "rollback", { env: "production", version: 2 });
   const writes = await Promise.all(
-    [1, 3].map((v) => publish(v, "production", { expectedVersion: 2 }, [201, 409])),
+    [1, 3].map((v) => publish(v, "production", { expectedVersion: 2 }, [201, 409], v === 1 ? base : peer)),
   );
   assert.deepEqual(writes.map((w) => w.status).sort(), [201, 409]);
+  const winner = writes.find((w) => w.status === 201).deployment;
+  assert.equal((await fresh.getPrompt("summary")).version, winner.version);
+  const started = performance.now();
+  // Read across two origins while alternating the production pointer. Every
+  // observed revision must match the newest historical entry in that response.
+  async function checkSnapshot() {
+    const { deployments, history } = await send(path + "deployments", undefined, 200, "GET", peer);
+    for (const head of deployments) {
+      const latest = history.find((change) => change.env === head.env);
+      assert.equal(head.revision, latest.id);
+      assert.equal(head.version, latest.version);
+      assert.equal(head.previousVersion, latest.previousVersion);
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    await Promise.all([publish(i % 2 === 0 ? 2 : winner.version), checkSnapshot(), checkSnapshot()]);
+  }
+  await checkSnapshot();
+  console.log("10 promotions and 21 cross-instance snapshots (ms)", Math.round(performance.now() - started));
   const drafts = await Promise.all(
     ["a", "b"].map((content) =>
-      send(path + "versions", { content, message: "edit", expectedVersion: 3 }, [201, 409]),
+      send(
+        path + "versions",
+        { content, message: "edit", expectedVersion: 3 },
+        [201, 409],
+        "POST",
+        content === "a" ? base : peer,
+      ),
     ),
   );
   assert.deepEqual(drafts.map((w) => w.status).sort(), [201, 409]);

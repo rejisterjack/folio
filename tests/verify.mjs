@@ -111,7 +111,11 @@ async function recovery(db, pool) {
       { version: 3, previousVersion: 1 },
     ],
   );
-  const credentials = { name: "Restore tester", email: "restore@example.test", password: randomUUID() };
+  const credentials = {
+    name: "Restore tester",
+    email: "restore@example.test",
+    password: randomUUID(),
+  };
   let key;
   await serve(db, async (base) => {
     const setup = await fetch(base + "/api/auth/setup", {
@@ -150,7 +154,12 @@ async function recovery(db, pool) {
       const result = await fetch(base + "/api/v1/prompts/legacy?env=" + env, {
         headers: { authorization: "Bearer " + key },
       });
-      assert.deepEqual(await result.json(), { key: "legacy", content: "revision " + version, version, env });
+      assert.deepEqual(await result.json(), {
+        key: "legacy",
+        content: "revision " + version,
+        version,
+        env,
+      });
     }
   }
   await serve(db, validate);
@@ -194,9 +203,8 @@ try {
   if (all || mode === "integration") {
     const { checkIdentity } = await import("./identity.mjs");
     const { checkRegistry } = await import("./registry.mjs");
-    for (const check of [checkIdentity, checkRegistry]) {
-      await withDB((db, pool) => serve(db, (base) => check(base, pool)));
-    }
+    await withDB((db, pool) => serve(db, (base) => checkIdentity(base, pool)));
+    await withDB((db, pool) => serve(db, (base) => serve(db, (peer) => checkRegistry(base, pool, peer))));
   }
   if (all || mode === "recovery") await withDB(recovery, true);
   if (all || mode === "e2e" || mode === "accessibility") {
